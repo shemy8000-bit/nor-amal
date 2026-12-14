@@ -32,26 +32,36 @@ const V=['َ','ُ','ِ'];
 const SIM={'ث':'تسف','ت':'طث','س':'صث','ص':'س','ذ':'زد','ز':'ذ','د':'ض','ض':'د','ط':'ت','ظ':'ذ','ح':'ه','ه':'ح','ق':'ك','ك':'ق','ع':'ء','ء':'ع','ش':'س','ف':'ث'};
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
 const FORGIVE={'ث':'فست'};
-const toPh=w=>w.replace(/[أإ]/g,'ء').replace(/آ/g,'ءَا').replace(/[ًٌٍّْ]/g,'');
-/* split a fully-voweled CV word into [{l,v}] units */
-function units(w){const p=toPh(w),u=[];for(const c of p){if(V.includes(c)&&u.length)u[u.length-1].v=c;else u.push({l:c,v:''})}return u}
-const join=u=>u.map(x=>x.l+x.v).join('');
+const MARK=/[ً-ْٰ]/;
+function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
+const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
+/* text -> phonetic units, each tied to (word w, cluster c). fixed units are not varied. */
+function unitsOf(text){const U=[];text.trim().split(/\s+/).forEach((word,w)=>{clusters(word.replace(/[^ء-ْٰٱ]/g,'')).forEach((cl,c)=>{
+  let b=cl[0];const m=cl.slice(1);if(b==='آ'){U.push({l:'ء',v:'َ',w,c,fixed:false});U.push({l:'ا',v:'',w,c,fixed:true});return}
+  b=b in BASE?BASE[b]:b;if(!b||PH.indexOf(b)<0)return;
+  let v='';if(m.includes('َ')||m.includes('ً'))v='َ';else if(m.includes('ُ')||m.includes('ٌ'))v='ُ';else if(m.includes('ِ')||m.includes('ٍ'))v='ِ';
+  if(m.includes('ّ'))U.push({l:b,v:'',w,c,fixed:true});
+  U.push({l:b,v,w,c,fixed:!v});
+  if(/[ًٌٍ]/.test(m))U.push({l:'ن',v:'',w,c,fixed:true});
+  if(m.includes('ٰ'))U.push({l:'ا',v:'',w,c,fixed:true})})});
+ /* a long alif/waw/ya with no vowel after a vowelled letter is a madd: keep it as written */
+ return U}
+const joinU=U=>U.map(x=>x.l+x.v).join('');
+function units(w){return unitsOf(w)}
 function sc(L,s){let v=ctc(L,s);if(s.endsWith('َ'))v=Math.max(v,ctc(L,s+'ا'));
- const last=s.slice(-1);if(V.includes(last))v=Math.max(v,ctc(L,s.slice(0,-1))-1.5);/* stopping on the last letter */return v}
-function judge(L,word){const U=units(word),n=U.length;const target=join(U);
+ const last=s.slice(-1);if(V.includes(last))v=Math.max(v,ctc(L,s.slice(0,-1))-1.5);return v}
+function judge(L,text){const U=unitsOf(text);const n=U.length;const target=joinU(U);
  const cache=new Map();const S=s=>{if(!cache.has(s))cache.set(s,sc(L,s));return cache.get(s)};
- /* 1) best vowels for the target letters */
- let best=null,bs=-Infinity;const combos=Math.pow(3,n);
- if(n<=6){for(let k=0;k<combos;k++){let q=k;const u=U.map(x=>{const v=V[q%3];q=Math.floor(q/3);return{l:x.l,v}});const s=join(u),v=S(s);if(v>bs){bs=v;best=u}}}
- else{best=U.map(x=>({...x}));for(let i=0;i<n;i++){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(join(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}bs=S(join(best))}
- /* 2) letter substitutions with best vowels */
+ const free=U.map((u,i)=>u.fixed?-1:i).filter(i=>i>=0);
+ let best=U.map(x=>({...x}));
+ if(free.length<=6){let bs=-Infinity,bc=null;const N=Math.pow(3,free.length);for(let k=0;k<N;k++){let q=k;const t=U.map(x=>({...x}));free.forEach(i=>{t[i].v=V[q%3];q=Math.floor(q/3)});const v=S(joinU(t));if(v>bs){bs=v;bc=t}}best=bc}
+ else{for(let pass=0;pass<2;pass++)for(const i of free){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(joinU(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}}
  const heard=best.map(x=>({...x}));
- for(let i=0;i<n;i++){let cur=S(join(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(join(t));if(v>cur+1){cur=v;heard[i].l=r}}}
- const hs=S(join(heard)),ts=S(target);
- const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,letter:!lOk,vowel:!vOk,heard:h.l+h.v})});
- /* if the target itself is almost as likely as what we heard, call it correct */
+ for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+1){cur=v;heard[i].l=r}}}
+ const hs=S(joinU(heard)),ts=S(target);
+ const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,w:u.w,c:u.c,letter:!lOk,vowel:!vOk,want:u,heard:h})});
  const ok=!bad.length||ts>=hs-2;
- return{ok,bad:ok?[]:bad,heard:join(heard),target,margin:hs-ts,greedy:greedy(L)}}
-const api={logMel,run,ctc,greedy,judge,units,PH};
+ return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,greedy:greedy(L)}}
+const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;
 })(this);

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نور البيان - تجربة تصحيح الحركات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#1f1a2e;--mute:#6b6478;--pur:#5b2a9e;--pur2:#efe7fb;--line:#e7e1ef;--ok:#1f8a5b;--okbg:#e6f6ee;--bad:#c2412d;--badbg:#fdece8;--sun:#e9a92c;--sunbg:#fff4dc}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(#ddd5c8 1px,transparent 1px) 0 0/22px 22px;min-height:100vh}
+header{position:sticky;top:10px;z-index:5;margin:10px auto 0;max-width:1000px;background:#fff;border-radius:999px;box-shadow:0 6px 24px #0000000f;display:flex;align-items:center;gap:10px;padding:8px 14px}
+.logo{width:38px;height:38px;border-radius:50%;background:var(--pur);color:#fff;display:grid;place-items:center;font-weight:800}
+header b{font-size:19px}header small{margin-inline-start:auto;color:var(--mute);background:var(--pur2);border-radius:999px;padding:5px 12px}
+main{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:clamp(26px,5vw,40px);margin:18px 0 6px}
+p.lead{color:var(--mute);font-size:17px;margin:0 0 18px;line-height:1.7}
+.card{background:var(--card);border-radius:26px;box-shadow:0 8px 30px #0000000d;padding:22px}
+.load{display:flex;gap:14px;align-items:center}.bar{flex:1;height:10px;background:var(--pur2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pur);transition:width .2s}
+.stage{margin-top:18px;text-align:center}
+.word{display:flex;justify-content:center;gap:8px;direction:rtl;margin:10px 0 18px;flex-wrap:wrap}
+.word span{font-family:'Noto Naskh Arabic',serif;font-size:clamp(54px,11vw,88px);line-height:1.5;min-width:78px;padding:0 10px;border-radius:20px;border:3px solid transparent;transition:.2s}
+.word span.hi{background:var(--sunbg);border-color:var(--sun)}
+.word span.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.word span.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.acts{display:flex;justify-content:center;gap:14px;align-items:center;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;border:0}
+.pill{background:var(--pur);color:#fff;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:700}
+.pill.ghost{background:var(--pur2);color:var(--pur)}
+.ico{width:60px;height:60px;border-radius:50%;background:var(--pur2);color:var(--pur);display:grid;place-items:center}
+.ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--pur);color:#fff;display:grid;place-items:center;box-shadow:0 10px 28px #5b2a9e55}
+.mic svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.mic.on{background:var(--bad);animation:pulse 1s infinite}.mic:disabled{opacity:.4;cursor:default}
+@keyframes pulse{50%{box-shadow:0 0 0 16px #c2412d22}}
+.msg{min-height:62px;margin-top:16px;font-size:20px;line-height:1.6}
+.msg .ok{color:var(--ok);font-weight:800}.msg .bad{color:var(--bad);font-weight:800}.msg small{display:block;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:22px}
+.grid button{background:#fff;border:2px solid var(--line);border-radius:18px;padding:10px 4px;font-family:'Noto Naskh Arabic',serif;font-size:28px;color:var(--ink)}
+.grid button.cur{border-color:var(--pur);background:var(--pur2)}
+.grid button.s2{border-color:var(--ok);background:var(--okbg)}.grid button.s1{border-color:var(--sun);background:var(--sunbg)}
+.grid button small{display:block;font-family:Tajawal;font-size:12px;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;line-height:1.7}
+details{margin-top:24px}summary{cursor:pointer;color:var(--pur);font-weight:700}
+#dbg{direction:rtl;font-family:monospace;font-size:13px;white-space:pre-wrap;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="logo">ن</div><b>نور البيان</b><small>نسخة تجريبية</small></header>
+<main>
+<h1>اقرأ، وأنا أسمعك</h1>
+<p class="lead">الدرس السادس (صفحة 8). اختر كلمة، واستمع إليها إن شئت، ثم اضغط الميكروفون واقرأها بصوتك. سألوّن لك الحرف أو الحركة التي تحتاج تصحيحًا.</p>
+<div class="card">
+ <div class="load" id="load"><span id="loadTxt">أجهّز المعلّم الصوتي…</span><div class="bar"><i id="loadBar"></i></div></div>
+ <div class="stage" id="stage" hidden>
+  <div class="word" id="word"></div>
+  <div class="acts">
+   <button class="ico" id="listen" aria-label="استمع"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+   <button class="mic" id="mic" aria-label="اقرأ بصوتك"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+   <button class="ico" id="next" aria-label="الكلمة التالية"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+  <div class="msg" id="msg"></div>
+ </div>
+</div>
+<div class="grid" id="grid"></div>
+<details><summary>لولي الأمر والمعلم</summary>
+<p class="note">يعمل التصحيح داخل جهازك، ولا يُرسَل صوت الطفل إلى أي مكان. النموذج المستخدم هو HisnLabs Tajweed v2 (رخصة Apache-2.0)، وقد دُرّب على تلاوة القرآن، لذلك قد يخطئ أحيانًا، خصوصًا في حرف الثاء الذي نتساهل فيه مؤقتًا. أفضل النتائج بميكروفون قريب وفي مكان هادئ.</p>
+<div id="dbg"></div></details>
+</main>
+<script src="ort/ort.wasm.min.js"></script>
+<script src="engine.js"></script>
+<script>
+const WORDS='أَمَرَ سَأَلَ لَجَأَ بَطَشَ نَبَذَ ثَقَبَ تَجَرَ كَتَبَ ثَبَتَ ثَرَدَ نَشَرَ بَعَثَ جَلَسَ سَجَدَ نَسَجَ حَبَسَ طَحَنَ مَسَحَ خَضَعَ نَخَرَ نَسَخَ دَفَنَ صَدَعَ قَعَدَ ذَهَبَ لَذَعَ أَخَذَ رَزَقَ رَكَعَ قَرَأَ غَسَلَ نَصَرَ'.split(' ');
+const REC=19;/* audio/w01..w19.mp3 hold the teacher's voice for the first 19 words */
+const $=s=>document.querySelector(s);
+let sess=null,cur=0,tries=0,busy=false;
+let stars={};try{stars=JSON.parse(localStorage.getItem('noorTest')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('noorTest',JSON.stringify(stars))}catch(e){}};
+/* clusters for display: letter + its marks */
+function clusters(w){const o=[];for(const c of w){if(/[ً-ْٰ]/.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
+function grid(){$('#grid').innerHTML=WORDS.map((w,i)=>`<button data-i="${i}" class="${i===cur?'cur':''} ${stars[w]===2?'s2':stars[w]===1?'s1':''}">${w}<small>${stars[w]===2?'أحسنت':stars[w]===1?'بعد محاولة':'&nbsp;'}</small></button>`).join('')}
+function show(i){cur=i;tries=0;const w=WORDS[i];$('#word').innerHTML=clusters(w).map((c,k)=>`<span data-k="${k}">${c}</span>`).join('');$('#msg').innerHTML='<span class="note">اضغط الميكروفون واقرأ الكلمة.</span>';grid()}
+/* ---- voice ---- */
+let au=null;
+function playWord(w){return new Promise(res=>{const i=WORDS.indexOf(w);if(i>=0&&i<REC){au&&au.pause();au=new Audio(`audio/w${String(i+1).padStart(2,'0')}.mp3`);au.onended=res;au.onerror=()=>speak([w]).then(res);au.play().catch(()=>speak([w]).then(res))}else speak([w]).then(res)})}
+function arVoice(){return speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang))}
+function speak(lines,onLine){return new Promise(res=>{if(!('speechSynthesis' in window)){res();return}speechSynthesis.cancel();let n=0;
+ lines.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';const v=arVoice();if(v)u.voice=v;u.rate=.85;u.onstart=()=>onLine&&onLine(i);u.onend=u.onerror=()=>{if(++n===lines.length)res()};speechSynthesis.speak(u)})})}
+/* quick spelling (sound only): رَ ، كَ ، رَكَ ، عَ ، رَكَعَ */
+async function quickSpell(w){const c=clusters(w),seq=[];c.forEach((x,i)=>{seq.push({t:x,b:[i]});if(i>0)seq.push({t:c.slice(0,i+1).join(''),b:[...Array(i+1).keys()]})});
+ const sp=[...document.querySelectorAll('#word span')];
+ await speak(seq.map(s=>s.t),i=>{sp.forEach(e=>e.classList.remove('hi'));seq[i].b.forEach(k=>sp[k]&&sp[k].classList.add('hi'))});
+ sp.forEach(e=>e.classList.remove('hi'));await playWord(w)}
+/* ---- model ---- */
+async function fetchModel(url){const r=await fetch(url);const len=+r.headers.get('content-length')||25902589;const rd=r.body.getReader();const parts=[];let got=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#loadBar').style.width=Math.min(100,100*got/len)+'%'}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}return buf}
+async function init(){try{ort.env.wasm.wasmPaths=new URL("ort/",location.href).href;ort.env.wasm.numThreads=1;
+ const m=await fetchModel('model/model-int8.onnx');$('#loadTxt').textContent='لحظة…';
+ sess=await ort.InferenceSession.create(m,{executionProviders:['wasm']});
+ $('#load').hidden=true;$('#stage').hidden=false;show(0)}catch(e){$('#loadTxt').textContent='تعذّر تحميل المعلّم الصوتي: '+e.message}}
+/* ---- microphone with automatic stop ---- */
+let ctx=null,stream=null,proc=null,chunks=[],rec=false,speechAt=0,lastLoud=0,floor=0.01,startAt=0;
+async function startMic(){if(rec){stopMic();return}
+ try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){$('#msg').innerHTML='<span class="bad">لم أستطع فتح الميكروفون.</span><small>اسمح للصفحة باستخدامه من إعدادات المتصفح.</small>';return}
+ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+ const src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(4096,1,1);chunks=[];speechAt=0;lastLoud=0;startAt=ctx.currentTime;floor=0.01;
+ proc.onaudioprocess=e=>{if(!rec)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));chunks.push(d);let s=0;for(const v of d)s+=v*v;const rms=Math.sqrt(s/d.length);const t=ctx.currentTime-startAt;
+  if(t<0.3){floor=Math.max(floor,rms);return}
+  const thr=Math.max(0.02,floor*2.5);if(rms>thr){if(!speechAt)speechAt=t;lastLoud=t}
+  if((speechAt&&t-lastLoud>0.8)||t>7||(!speechAt&&t>5))stopMic()};
+ src.connect(proc);proc.connect(ctx.destination);rec=true;$('#mic').classList.add('on');$('#msg').innerHTML='<span class="note">أستمع إليك… اقرأ الآن.</span>'}
+async function stopMic(){if(!rec)return;rec=false;$('#mic').classList.remove('on');try{proc.disconnect()}catch(e){}
+ const sr=ctx.sampleRate;let n=0;chunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;chunks.forEach(c=>{x.set(c,o);o+=c.length});
+ if(!speechAt){$('#msg').innerHTML='<span class="bad">لم أسمع شيئًا.</span><small>اقترب من الميكروفون وحاول مرة أخرى.</small>';return}
+ const a=Math.max(0,Math.floor((speechAt-0.25)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
+ try{const y=await resample(x.subarray(a,b),sr);await check(y,(lastLoud-speechAt))}catch(e){$('#msg').innerHTML='<span class="bad">حدث خطأ: '+e.message+'</span>'}}
+async function resample(x,sr){if(sr===16000)return x;/* windowed-average downsampling to 16 kHz */const r=sr/16000,len=Math.floor(x.length/r),y=new Float32Array(len);
+ for(let i=0;i<len;i++){const c=i*r,a=Math.max(0,Math.floor(c-r/2)),b=Math.min(x.length,Math.ceil(c+r/2));let s=0;for(let j=a;j<b;j++)s+=x[j];y[i]=s/Math.max(1,b-a)}return y}
+/* ---- judging ---- */
+const VN={'َ':'فتحة','ُ':'ضمة','ِ':'كسرة'};
+async function check(x,dur){if(!sess)return;$('#msg').innerHTML='<span class="note">أفكّر…</span>';$('#mic').disabled=true;
+ try{const w=WORDS[cur];const L=await Noor.run(ort,sess,x);const r=Noor.judge(L,w);const sp=[...document.querySelectorAll('#word span')];sp.forEach(e=>e.className='');
+  $('#dbg').textContent=`الكلمة: ${w}\nما سمعه النموذج: ${r.heard}\nالكتابة الحرة: ${r.greedy}\nالمدة: ${dur.toFixed(2)} ث`;
+  if(r.ok){sp.forEach(e=>e.classList.add('ok'));const slow=dur>Math.max(1.6,clusters(w).length*0.45);
+   if(!stars[w]||stars[w]<(tries?1:2)){stars[w]=tries?1:2;save()}
+   $('#msg').innerHTML=`<span class="ok">أحسنت! قراءة صحيحة.</span>${slow?'<small>جرّب أن تقرأها أسرع قليلًا، دون تقطيع.</small>':''}`;grid()}
+  else{tries++;r.bad.forEach(b=>sp[b.i]&&sp[b.i].classList.add('bad'));
+   const b=r.bad[0];const tu=Noor.units(w)[b.i];const dl=(clusters(w)[b.i]||tu.l)[0];
+   const hint=b.letter?`انتبه لحرف «${dl}»`:`انتبه لحركة الحرف «${dl}»: هي ${VN[tu.v]||''}، وسمعتُها ${VN[b.heard.slice(-1)]||'غير واضحة'}`;
+   if(tries>=2){$('#msg').innerHTML=`<span class="bad">${hint}.</span><small>اسمعها مقطعًا مقطعًا، ثم أعدها.</small>`;await quickSpell(w)}
+   else $('#msg').innerHTML=`<span class="bad">${hint}.</span><small>أعدها مرة أخرى.</small>`}}
+ catch(e){$('#msg').innerHTML='<span class="bad">حدث خطأ: '+e.message+'</span>'}
+ $('#mic').disabled=false}
+/* ---- events ---- */
+$('#mic').onclick=startMic;$('#listen').onclick=()=>playWord(WORDS[cur]);$('#next').onclick=()=>show((cur+1)%WORDS.length);
+$('#grid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)show(+b.dataset.i)};
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+grid();init();
+</script>
+</body>
+</html>
