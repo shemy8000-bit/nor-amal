@@ -328,6 +328,8 @@ function webSay(lines,cb){try{speechSynthesis.cancel();lines.forEach((t,i)=>{con
 /* real human recordings (teacher voice) for some book words; used instead of the synthetic voice when available */
 const REC={"أَمَرَ":"audio/w01.mp3","سَأَلَ":"audio/w02.mp3","لَجَأَ":"audio/w03.mp3","بَطَشَ":"audio/w04.mp3","نَبَذَ":"audio/w05.mp3","ثَقَبَ":"audio/w06.mp3","تَجَرَ":"audio/w07.mp3","كَتَبَ":"audio/w08.mp3","ثَبَتَ":"audio/w09.mp3","ثَرَدَ":"audio/w10.mp3","نَشَرَ":"audio/w11.mp3","بَعَثَ":"audio/w12.mp3","جَلَسَ":"audio/w13.mp3","سَجَدَ":"audio/w14.mp3","نَسَجَ":"audio/w15.mp3","حَبَسَ":"audio/w16.mp3","طَحَنَ":"audio/w17.mp3","مَسَحَ":"audio/w18.mp3","خَضَعَ":"audio/w19.mp3"};
 let recAudio=null;
+/* stop any speech at once: when the child starts reading, or moves on */
+function stopSpeech(){try{speechSynthesis.cancel()}catch(e){}try{recAudio&&recAudio.pause()}catch(e){}lineCb=null;document.querySelectorAll('.hi').forEach(e=>{if(e.closest('.boxes,.wordrow,#dShow'))e.classList.remove('hi')})}
 function say(text,cb){const lines=Array.isArray(text)?text:[text];lineCb=cb||null;
  if(lines.length===1&&REC[lines[0]]){try{recAudio&&recAudio.pause();recAudio=new Audio(REC[lines[0]]);cb&&cb(0);recAudio.play().catch(()=>sayTTS(lines,cb));return}catch(e){}}
  sayTTS(lines,cb)}
@@ -350,6 +352,7 @@ async function loadModel(){const pill=$('#mstat');try{ort.env.wasm.wasmPaths=new
  if(curView&&(curView.startsWith('st-')||curView==='daily'))route();if($('#dock').classList.contains('open'))renderDock()}
  catch(e){pill.textContent='الميكروفون غير متاح';console.error(e)}}
 function startMic(btn,cb,target){if(!dict)return;if(listening){finishRec();return}
+ stopSpeech();
  micCb=cb;micBtn=btn;micTarget=target||'';
  (async()=>{try{mstream=mstream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){cb(null);return}
   actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
@@ -519,7 +522,7 @@ function buildStart(){if(G.i>=G.items.length)return finishGame(G.score/G.items.l
  G.cur={s,words,order:shuf(words.map((w,i)=>i)),k:0,tries:0,errs:0,phase:'reveal',slots:words.map(()=>null),arrTries:0};
  if(G.cur.order.every((v,i)=>v===i)&&words.length>1)G.cur.order.reverse();buildView()}
 function micOrSelf(id,w){return micOK(w)?`<button class="mic" id="${id}" aria-label="اقرأ">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-bself="1">قرأتها</button>`}
-function buildView(){const c=G.cur;const prog=100*(G.i+(c.phase==='reveal'?0.33*c.k/c.words.length:c.phase==='arrange'?0.5:0.8))/G.items.length;
+function buildView(){stopSpeech();const c=G.cur;const prog=100*(G.i+(c.phase==='reveal'?0.33*c.k/c.words.length:c.phase==='arrange'?0.5:0.8))/G.items.length;
  if(c.phase==='reveal'){const w=c.words[c.order[c.k]];
   app.innerHTML=gameShell(G.title,`<p class="q">اقرأ الكلمة بصوتك لتظهر التي بعدها (${AR(c.k+1)} من ${AR(c.words.length)})</p>
   <div class="chips">${c.order.slice(0,c.k).map(i=>`<span class="chip done">${c.words[i]}</span>`).join('')}</div>
@@ -546,9 +549,9 @@ function buildRead(ok,r){const c=G.cur;const target=c.phase==='reveal'?c.words[c
 function buildPlace(i,slot){const c=G.cur;if(c.phase!=='arrange')return;const from=c.slots.indexOf(i);if(from>=0)c.slots[from]=null;
  if(slot==null){/* back to the pool */}else{if(c.slots[slot]!=null&&from>=0)c.slots[from]=c.slots[slot];c.slots[slot]=i}buildView()}
 function buildCheck(){const c=G.cur;const wrong=c.slots.map((x,j)=>x===j?-1:j).filter(j=>j>=0);
- if(!wrong.length){c.phase='read';c.tries=0;say(c.s);buildView();return}
+ if(!wrong.length){c.phase='read';c.tries=0;buildView();say(c.s);return}
  c.arrTries++;c.errs++;const sl=$$('[data-slot]');wrong.forEach(j=>sl[j].classList.add('bad'));
- if(c.arrTries>=3){fb(false,'هذا هو الترتيب الصحيح','اسمع الجملة، ثم اقرأها.');c.slots=c.words.map((w,i)=>i);setTimeout(()=>{c.phase='read';c.tries=0;say(c.s);buildView()},1800)}
+ if(c.arrTries>=3){fb(false,'هذا هو الترتيب الصحيح','اسمع الجملة، ثم اقرأها.');c.slots=c.words.map((w,i)=>i);setTimeout(()=>{c.phase='read';c.tries=0;buildView();say(c.s)},1800)}
  else fb(false,'حاول مرة أخرى','المربعات الحمراء فيها كلمة في غير مكانها.',false)}
 /* drag and drop that works with touch and mouse (pointer events) */
 let drag=null;
@@ -562,7 +565,7 @@ document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null
  if(!d.moved){/* a tap: pool -> first empty slot, slot -> pool */const from=c.slots.indexOf(d.i);if(from>=0)buildPlace(d.i,null);else{const f=c.slots.indexOf(null);if(f>=0)buildPlace(d.i,f)}say(c.words[d.i]);return}
  if(sl)buildPlace(d.i,+sl.dataset.slot);else if(inPool)buildPlace(d.i,null);else buildView()});
 /* fluency race */
-function race(){if(G.i>=G.items.length){const secs=(performance.now()-G.t0)/1000;const words=G.items.join(' ').split(' ').length;const wpm=Math.round(words/secs*60);const key='race-'+G.sec;const prev=st.best[key];if(!prev||wpm>prev)st.best[key]=wpm;save();
+function race(){stopSpeech();if(G.i>=G.items.length){const secs=(performance.now()-G.t0)/1000;const words=G.items.join(' ').split(' ').length;const wpm=Math.round(words/secs*60);const key='race-'+G.sec;const prev=st.best[key];if(!prev||wpm>prev)st.best[key]=wpm;save();
   app.innerHTML=gameShell(G.title,`<div class="card end"><h2>انتهى السباق</h2><p class="timer">${AR(wpm)} كلمة في الدقيقة</p><p class="lead" style="margin:8px auto">${prev?(wpm>prev?'سبقت وقتك السابق! أحسنت.':'وقتك السابق كان '+AR(prev)+' كلمة في الدقيقة. حاول مرة أخرى.'):'هذا أول سباق لك.'}</p><p>قرأت صحيحًا ${AR(G.right)} من ${AR(G.items.length)}.</p>
   <div class="row" style="justify-content:center;margin-top:14px"><button class="pill" data-racefin="${G.right/G.items.length}">متابعة</button></div></div>`);return}
  const w=G.items[G.i];G.tries=0;
@@ -605,7 +608,7 @@ function parentView(){if(!parent){openGate();return mapView()}
  <div class="row" style="margin:20px 0"><button class="pill ghost" id="exitParent">الخروج من وضع ولي الأمر</button><button class="pill ghost" id="resetAll">مسح تقدم الطفل</button><span id="resetMsg" class="note"></span></div>`}
 let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*8|0;gateAns=a*b;$('#gateQ').textContent=`كم حاصل ${AR(a)} × ${AR(b)}؟`;$('#gateIn').value='';$('#gateErr').textContent='';$('#gate').classList.add('open');setTimeout(()=>$('#gateIn').focus(),50)}
 /* ---------- router ---------- */
-function route(){const h=location.hash.slice(1)||'map';curView=h;$('#dock').classList.remove('open');
+function route(){stopSpeech();const h=location.hash.slice(1)||'map';curView=h;$('#dock').classList.remove('open');
  if(h.startsWith('st-'))stationView(h.slice(3));
  else if(h==='parent')parentView();
  else if(h==='text')textList();
@@ -631,7 +634,7 @@ function textRender(bad){const X=TX.X;
  <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>`}
  <p class="note" id="liveHeard"></p></div>`;
  const c=$('.tline.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
-function textNext(){TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
+function textNext(){stopSpeech();TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
 function textResult(r){const ln=TX.X.lines[TX.line];const words=ln.split(' ');const badW=new Set((r.bad||[]).map(b=>b.w));
  words.forEach((w,wi)=>{if(r.ok||!badW.has(wi))TX.read[TX.line+'-'+wi]=1});
  if(r.ok||words.every((w,wi)=>TX.read[TX.line+'-'+wi])){textSave();setTimeout(textNext,700);textRender();$('#liveHeard').textContent=praise();return}
@@ -718,7 +721,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
   else{G.tries++;if(G.tries>=3)logErr(q.w);$('#qw').innerHTML=wordHTML(q.w,r.bad);if(G.tries>=3){G.miss.push(q.w);quickHelp(q.w,r.bad);fb(false,r.hint||'انظر إلى الحرف الملوّن','اسمعها مقطعًا مقطعًا، ثم تابع.');$('#fb').insertAdjacentHTML('beforeend','<button class="pill ghost sm" data-qok="1">ولي الأمر: قرأها صحيحة</button>')}else l.textContent='حاول مرة أخرى، وانظر إلى الجزء الملوّن.'}},q.w);return}
  if(d.qok){G.score++;G.miss=G.miss.filter(x=>x!==G.items[G.i].w);logOk(G.items[G.i].w);t.remove();return}
  if(d.qself!=null&&!G.answered){G.answered=true;const q=G.items[G.i];if(d.qself==='1'){G.score++;logOk(q.w);fb(true,praise(),'')}else{G.miss.push(q.w);logErr(q.w);quickHelp(q.w);fb(false,'لا بأس','اسمع التهجي السريع ثم أعدها.')}return}
- if(d.next){if(G.kind==='build'){G.i++;buildStart();return}if(G.kind==='order'||G.kind==='hunt'||G.kind==='scale'){G.i++;({order,hunt,scale})[G.kind]()}else if(G.kind==='comp'||G.kind==='warm'){comp()}else{G.i++;quiz()}return}
+ if(d.next){stopSpeech();if(G.kind==='build'){G.i++;buildStart();return}if(G.kind==='order'||G.kind==='hunt'||G.kind==='scale'){G.i++;({order,hunt,scale})[G.kind]()}else if(G.kind==='comp'||G.kind==='warm'){comp()}else{G.i++;quiz()}return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dock').classList.remove('open');$('#gate').classList.remove('open')}if(e.key==='Enter'&&e.target.id==='gateIn')$('#gateOk').click();
  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.hl!=null){e.preventDefault();e.target.click()}});

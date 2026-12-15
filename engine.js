@@ -46,10 +46,10 @@ function viterbi(L,seq){const{lp,T,C}=L;const ids=[],opt=[];for(const c of seq){
  const path=new Int32Array(T);for(let t=T-1;t>=0;t--){path[t]=s0%2===1?(s0-1)/2:-1;if(t>0)s0=bk[t*S+s0]}return path}
 function greedy(L){const{lp,T,C}=L;let out='',prev=0;for(let t=0;t<T;t++){let bi=0,bv=-Infinity;for(let c=0;c<C;c++){const v=lp[t*C+c];if(v>bv){bv=v;bi=c}}if(bi!==prev&&bi!==0)out+=PH[bi-1];prev=bi}return out}
 const V=['َ','ُ','ِ'];
-const SIM={'ث':'تسف','ت':'طث','س':'صث','ص':'س','ذ':'زد','ز':'ذ','د':'ض','ض':'د','ط':'ت','ظ':'ذ','ح':'ه','ه':'ح','ق':'ك','ك':'ق','ع':'ء','ء':'ع','ش':'س','ف':'ث'};
+const SIM={'ب':'تنث','ت':'طثب','ث':'تسف','ج':'حخش','ح':'هخج','خ':'حغ','د':'ضذ','ذ':'زدظ','ر':'زل','ز':'ذرس','س':'صشثز','ش':'سج','ص':'سض','ض':'دص','ط':'تظ','ظ':'ذضز','ع':'ءغ','غ':'خع','ف':'ثق','ق':'كغ','ك':'ق','ل':'ر','م':'ن','ن':'م','ه':'حء','ء':'عه'};
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
-const FORGIVE={'ث':'فست','ذ':'زد','ظ':'زذض'};
-const LETTER_MARGIN=5,LETTER_OK=8,MISMATCH=6;
+const FORGIVE={'ث':'فست','ذ':'زد'};
+const LETTER_MARGIN=2,LETTER_OK=2,MISMATCH=6;
 const MARK=/[ً-ْٰ]/;
 function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
 const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
