@@ -31,7 +31,8 @@ function greedy(L){const{lp,T,C}=L;let out='',prev=0;for(let t=0;t<T;t++){let bi
 const V=['َ','ُ','ِ'];
 const SIM={'ث':'تسف','ت':'طث','س':'صث','ص':'س','ذ':'زد','ز':'ذ','د':'ض','ض':'د','ط':'ت','ظ':'ذ','ح':'ه','ه':'ح','ق':'ك','ك':'ق','ع':'ء','ء':'ع','ش':'س','ف':'ث'};
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
-const FORGIVE={'ث':'فست'};
+const FORGIVE={'ث':'فست','ذ':'زد','ظ':'زذض'};
+const LETTER_MARGIN=5,LETTER_OK=8;
 const MARK=/[ً-ْٰ]/;
 function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
 const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
@@ -57,10 +58,12 @@ function judge(L,text){const U=unitsOf(text);const n=U.length;const target=joinU
  if(free.length<=6){let bs=-Infinity,bc=null;const N=Math.pow(3,free.length);for(let k=0;k<N;k++){let q=k;const t=U.map(x=>({...x}));free.forEach(i=>{t[i].v=V[q%3];q=Math.floor(q/3)});const v=S(joinU(t));if(v>bs){bs=v;bc=t}}best=bc}
  else{for(let pass=0;pass<2;pass++)for(const i of free){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(joinU(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}}
  const heard=best.map(x=>({...x}));
- for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+1){cur=v;heard[i].l=r}}}
+ for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+LETTER_MARGIN){cur=v;heard[i].l=r}}}
  const hs=S(joinU(heard)),ts=S(target);
  const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,w:u.w,c:u.c,letter:!lOk,vowel:!vOk,want:u,heard:h})});
- const ok=!bad.length||ts>=hs-2;
+ /* harakat are judged strictly; a letter is only called wrong when the model is very sure */
+ const vowelBad=bad.some(x=>x.vowel);
+ const ok=!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-LETTER_OK);
  return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,greedy:greedy(L)}}
 const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;

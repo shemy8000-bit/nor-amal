@@ -110,7 +110,19 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .num{aspect-ratio:1;border-radius:20px;border:2px solid var(--line);background:var(--card);font-size:clamp(22px,5vw,34px);font-weight:700;color:var(--pri)}
 .num.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
-.num.mid{background:var(--sunbg);border-color:var(--sun);color:#9a6a00}
+.num.mid{background:#ffe9d6;border-color:#e8833a;color:#b45309}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0;min-height:58px}
+.chip{display:inline-block;background:var(--card);border:2px solid var(--pri);color:var(--ink);border-radius:16px;padding:6px 16px;font-family:'Noto Naskh Arabic',serif;font-size:clamp(26px,6vw,36px);cursor:grab;touch-action:none;user-select:none}
+.chip.done{border-color:var(--ok);background:var(--okbg);cursor:default}.chip.ghost{box-shadow:0 10px 30px #0003;transform:scale(1.06)}
+.slots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;direction:rtl;margin:16px 0}
+.slot{min-width:110px;min-height:66px;border:3px dashed var(--line);border-radius:18px;display:grid;place-items:center;padding:4px}
+.slot.over{border-color:var(--pri);background:var(--pri2,#efe7fb)}.slot.full{border-style:solid;border-color:var(--pri)}.slot.bad{border-color:var(--bad);background:var(--badbg)}
+.tpage{line-height:2.3}.tline{font-family:'Noto Naskh Arabic',serif;font-size:clamp(26px,5.5vw,36px);margin:0 0 10px;padding:4px 10px;border-radius:14px;border:2px solid transparent}
+.tline.cur{border-color:var(--pri);background:#faf7ff}.tw{opacity:.22;transition:opacity .4s,background .3s;border-radius:8px}.tw.on{opacity:1}.tw.bad{opacity:1}.tw.hl{opacity:1;background:var(--sunbg)}
+.tw .bad{color:var(--bad);background:var(--badbg);border-radius:6px}
+.tbar{position:sticky;bottom:10px;margin-top:14px;background:var(--card);border-radius:999px;box-shadow:0 8px 30px #0002;display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 16px;flex-wrap:wrap}.tbar #liveHeard{flex-basis:100%;text-align:center;margin:0}
+.opt.hint{outline:4px solid var(--sun);outline-offset:2px}
+.bsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px}.bsum span{border-radius:14px;padding:6px;font-family:'Noto Naskh Arabic',serif;font-size:22px;border:2px solid var(--line)}.bsum .ok{background:var(--okbg);border-color:var(--ok)}.bsum .mid{background:#ffe9d6;border-color:#e8833a}.bsum .no{background:var(--badbg);border-color:var(--bad)}
 .num.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
 .q{text-align:center;font-size:19px;font-weight:500;margin:10px 0}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
@@ -370,7 +382,7 @@ const wordHTML=(w,bad=[])=>{const words=w.split(' ');return words.map((x,i)=>{co
 function openDock(item,opt){D_={item,tries:0,...opt};if(opt.onDone){const f=opt.onDone,me=D_;D_.onDone=sc=>{if(me.fin)return;me.fin=1;f(sc)}}$('#dock').classList.add('open');renderDock();if(opt.autoplay!==false)hear()}
 const micOK=it=>!!dict&&normW(it).length>=2;
 function renderDock(bad){const it=D_.item;$('#dShow').innerHTML='<div class="wordrow">'+wordHTML(it,bad)+'</div>';
- const m=micOK(it);$('#dMic').style.display=m?'':'none';$('#dSelf').style.display=m&&D_.tries<2?'none':'';
+ const m=micOK(it);$('#dMic').style.display=m?'':'none';$('#dSelf').style.display=m&&D_.tries<3?'none':'';
  $('#dSelf [data-self="1"]').textContent=m?'ولي الأمر: قرأها صحيحة':'قرأتها صحيحة';$('#dSelf [data-self="0"]').textContent=m?'تحتاج تدريبًا':'أخطأت';
  if(!bad)$('#dMsg').innerHTML=m?'<span id="liveHeard" class="note">اضغط على الميكروفون واقرأ بصوتك.</span>':'<span class="note">اقرأها بصوت عالٍ، ثم اضغط زر السماعة لتتأكد.</span>'}
 function hear(){const it=D_.item;say(D_.full?fullSpell(it):it)}
@@ -381,9 +393,10 @@ function dockResult(txt,dur){const it=D_.item,msg=$('#dMsg');
  if(!txt){msg.textContent='لم أسمع شيئًا. اقترب من الميكروفون وحاول مرة أخرى.';return}
  const r=txt;
  if(r.ok){renderDock();msg.innerHTML='<b style="color:var(--ok)">أحسنت! قراءة صحيحة.</b>'+(tooSlow(it,dur)?' <span>جرّب أن تقرأها أسرع قليلًا.</span>':'');logOk(it);D_.onDone&&D_.onDone(D_.tries?1:2);return}
- D_.tries++;renderDock(r.bad);const hint=r.hint||'انظر إلى الحرف الملوّن';
- if(D_.tries>=2){logErr(it);msg.innerHTML='<b style="color:var(--bad)">'+esc(hint)+'.</b> <span>اسمعها مقطعًا مقطعًا، ثم أعدها.</span>';quickHelp(it,r.bad);if(D_.tries>=4)D_.onDone&&D_.onDone(0)}
- else msg.innerHTML='<b style="color:var(--bad)">'+esc(hint)+'.</b> <span>أعدها مرة أخرى.</span>'}
+ D_.tries++;renderDock(r.bad);
+ if(D_.tries<3){msg.innerHTML='<b style="color:var(--bad)">حاول مرة أخرى.</b> <span>انظر إلى الجزء الملوّن.</span>'+(D_.tries===2?' <small class="note" style="display:block">بقيت محاولة واحدة قبل أن أساعدك.</small>':'')}
+ else if(D_.tries===3){logErr(it);msg.innerHTML='<b style="color:var(--bad)">'+esc(r.hint||'انظر إلى الحرف الملوّن')+'.</b> <span>اسمعها مقطعًا مقطعًا، ثم أعدها.</span>';quickHelp(it,r.bad)}
+ else{msg.innerHTML='<b style="color:var(--bad)">لا بأس، سنعود إليها لاحقًا.</b>';D_.onDone&&D_.onDone(0)}}
 /* ---------- views ---------- */
 const app=$('#app');let curView='';
 const playIco='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>';
@@ -397,6 +410,7 @@ function mapView(){
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
  ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
  <span class="dot">${st.done[s.id]?'✓<br>':''}${s.stage}</span><span class="info"><b>${s.t}</b><small>صفحات الكتاب ${s.pg}${unlocked(i)?'':' · مقفلة'}</small>${stationStars(s.id)}</span></button>`).join('')}</div>`).join('')}
+ <div class="sec"><span class="big">📖</span><h2>القراءة المتصلة <small class="note">اختيارية</small></h2></div><div class="path"><button class="st open" data-go="#text"><span class="dot">نص</span><span class="info"><b>نصوص كاملة تظهر كلما قرأتها</b><small>قصتا عُمَر وكَرَم، ونصوص أخرى لاحقًا</small></span></button></div>
  <div class="sec"><span class="big" style="color:var(--mute)">بْ</span><h2 style="color:var(--mute)">الوحدة الثانية: السكون (قريبًا)</h2></div>`}
 function noteHTML(s){if(!parent)return'';const n=s.note;return `<div class="pnote"><h3>لولي الأمر: كيف تدرّس هذه المرحلة</h3><dl><dt>قبل</dt><dd>${n.b}</dd><dt>أثناء</dt><dd>${n.d}</dd><dt>بعد</dt><dd>${n.a}</dd></dl></div>`}
 function stationTop(s){return `<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">${SECS.find(x=>x.id===s.sec).t} · ${s.stage}</span><span class="tag">صفحات ${s.pg}</span></div><h1>${s.t}</h1>${noteHTML(s)}`}
@@ -425,6 +439,7 @@ const ACTS=[
 {id:'order',t:'رتّب الخانات',d:'اسمع الكلمة، ثم رتّب حروفها في الخانات بالترتيب الصحيح.'},
 {id:'hunt',t:'صياد الخطأ',d:'أقرأ لك كلمة وفيها خطأ، فاضغط على الحرف الذي أخطأت فيه.'},
 {id:'scale',t:'ميزان المتشابهات',d:'اسمع الحرف، وضعه في كفة الميزان الصحيحة.'},
+{id:'build',t:'كوّن الجملة',d:'اقرأ الكلمات واحدة بعد واحدة، ثم اسحبها لترتّب الجملة، ثم اقرأ الجملة كاملة.'},
 {id:'race',t:'سباق الطلاقة',d:'اقرأ خمس جمل، وحاول أن تسبق وقتك السابق.'},
 {id:'comp',t:'افهم ما تقرأ',d:'وصّل الكلمة بصورتها، واختر صورة الجملة.'}];
 function practiceView(s){const a=st.acts[s.id]||{};const n=Object.keys(a).length;
@@ -446,22 +461,36 @@ function finishGame(score){/* score 0..1 */const s=score>=.9?3:score>=.6?2:score
  save();
  const pass=G.kind!=='test'||score>=.8;
  app.innerHTML=gameShell(G.title,`<div class="card end"><div class="stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><h2>${G.kind==='test'?(pass?'نجحت في الاختبار!':'قاربت! راجع ثم حاول مرة أخرى'):s>=2?'أحسنت!':'جيد، واصل التدريب'}</h2><p class="lead" style="margin:6px auto">${AR(Math.round(score*100))}%</p>
+ ${G.kind==='board'&&G.res?`<p style="margin-top:10px">ملخص اللوحة:</p><div class="bsum">${G.items.map((w,i)=>`<span class="${G.res[i]===2?'ok':G.res[i]===1?'mid':G.res[i]===0?'no':''}">${w}</span>`).join('')}</div>`:''}
  ${G.miss&&G.miss.length?`<p style="margin-top:12px">راجع هذه، واضغط لتسمعها:</p><div class="row" style="justify-content:center;margin-top:8px">${[...new Set(G.miss)].map(w=>`<button class="pill ghost ar" style="font-size:22px" data-say="${w}">${w}</button>`).join('')}</div>`:''}
  <div class="row" style="justify-content:center;margin-top:18px"><button class="pill ghost" data-again="1">العب مرة أخرى</button><button class="pill" data-go="${G.back}">رجوع</button></div></div>`)}
+/* sentences for "build the sentence" (written for this site, not from the book): only letters with fatha/kasra/damma, no madd, sukun, tanween or shadda.
+   Each list may use the vowels of its own section and of the sections before it. */
+const BUILD={
+ fat:['دَخَلَ وَجَلَسَ','قَرَأَ وَكَتَبَ','رَكَعَ وَسَجَدَ','سَأَلَ فَعَرَفَ','صَدَقَ وَعَدَلَ','غَسَلَ وَمَسَحَ',
+  'دَخَلَ وَجَلَسَ وَأَكَلَ','زَرَعَ وَحَصَدَ وَطَحَنَ','غَسَلَ وَجَلَسَ وَأَكَلَ','نَهَضَ وَرَكَعَ وَسَجَدَ',
+  'زَرَعَ وَحَصَدَ وَطَحَنَ وَخَبَزَ','دَخَلَ وَجَلَسَ وَقَرَأَ وَكَتَبَ'],
+ kas:['شَرِبَ وَلَعِبَ','سَمِعَ وَفَهِمَ','عَمِلَ وَتَعِبَ','فَرِحَ وَضَحِكَ','رَكِبَ وَذَهَبَ','حَفِظَ وَعَلِمَ',
+  'رَكِبَ وَذَهَبَ وَلَعِبَ','أَكَلَ وَشَرِبَ وَحَمِدَ','سَمِعَ وَفَهِمَ وَكَتَبَ','عَمِلَ وَتَعِبَ وَرَقَدَ',
+  'أَكَلَ وَشَرِبَ وَحَمِدَ وَشَكَرَ'],
+ dam:['ذَهَبَ عُمَرُ','سَمِعَ عُمَرُ','غَسَلَ عُمَرُ يَدَهُ','حَمَلَ عُمَرُ قَلَمَهُ','رَكِبَ عُمَرُ فَرَسَهُ','شَرِبَ عُمَرُ لَبَنَهُ',
+  'رَكِبَ عُمَرُ فَرَسَهُ وَذَهَبَ','غَسَلَ عُمَرُ يَدَهُ وَأَكَلَ','حَمَلَ عُمَرُ قَلَمَهُ وَكَتَبَ','فَتَحَ عُمَرُ كُتُبَهُ وَقَرَأَ']};
+const buildPool=sec=>sec==='fat'?BUILD.fat:sec==='kas'?[...BUILD.kas,...BUILD.fat.slice(6)]:[...BUILD.dam,...BUILD.kas.slice(6),...BUILD.fat.slice(10)];
 const pool=sec=>SEC_POOL[sec];
 function startGame(kind,stId){const s=ST.find(x=>x.id===stId);const sec=s?s.sec:'rev';const P=pool(sec);
  G={kind,st:stId,sec,back:stId?'#st-'+stId:'#map',miss:[],title:(ACTS.find(a=>a.id===kind)||{t:kind==='test'?'اختبار المرحلة':kind==='daily'?'تحدي القاعدة اليومي':'تمرين اليوم'}).t};
- if(kind==='board'){G.items=pick([...pick(P.w,14),...pick(P.s,6)],20);G.res={};return board()}
+ if(kind==='board'){G.items=pick(P.w,20);G.res={};return board()}
  if(kind==='order'){G.items=pick(P.w.filter(w=>clusters(w).length<=5),8);G.i=0;G.score=0;return order()}
  if(kind==='hunt'){G.items=pick(P.w.filter(w=>clusters(w).length<=4),8);G.i=0;G.score=0;return hunt()}
  if(kind==='scale'){const h=P.h[P.h.length-1];G.items=pick([...PAIRS_S,...PAIRS_W].filter(p=>p[0]!=='ء'&&p[1]!=='ء'),10).map(([a,b])=>{const pr=[a+h,b+h];return{pr,ans:pr[Math.random()*2|0]}});G.i=0;G.score=0;return scale()}
+ if(kind==='build'){const B=buildPool(sec==='rev'?'dam':sec);const by=n=>shuf(B.filter(x=>x.split(' ').length===n));G.items=[...by(2).slice(0,2),...by(3).slice(0,2),...by(4).slice(0,1)].filter(Boolean);G.i=0;G.score=0;return buildStart()}
  if(kind==='race'){G.items=pick(P.s,5);G.i=0;G.t0=0;G.right=0;return race()}
  if(kind==='comp'||kind==='warm'){const C=COMP[sec==='rev'?'dam':sec];G.mw=pick(C.w,4);G.ss=pick(C.s,kind==='warm'?1:3);G.phase='m';G.score=0;G.tot=G.mw.length+G.ss.length;G.sel=null;G.done=[];return comp()}
  if(kind==='test'||kind==='daily'){G.items=buildQuiz(sec,kind);G.i=0;G.score=0;return quiz()}}
 /* number board */
 function board(){if(!G||G.kind!=='board'||!G.res)return;const done=Object.keys(G.res).length;
  app.innerHTML=gameShell(G.title,`<p class="q">اختر رقمًا واقرأ ما يظهر لك</p><div class="board">${G.items.map((w,i)=>`<button class="num ${G.res[i]===2?'ok':G.res[i]===1?'mid':G.res[i]===0?'no':''}" data-num="${i}" ${G.res[i]!=null?'disabled':''}>${AR(i+1)}</button>`).join('')}</div>
- <p class="note" style="text-align:center;margin-top:12px">الأخضر: صحيحة من أول مرة. الأصفر: بعد محاولة. الأحمر: تحتاج مراجعة.</p>
+ <p class="note" style="text-align:center;margin-top:12px">الأخضر: صحيحة من أول مرة. البرتقالي: صحيحة بعد محاولة أو أكثر. الأحمر: تحتاج مراجعة.</p>
  ${done>=G.items.length?'':`<div class="row" style="justify-content:center;margin-top:10px"><button class="pill ghost sm" data-endboard="1">إنهاء اللوحة الآن</button></div>`}`,100*done/G.items.length);
  if(done>=G.items.length)setTimeout(()=>finishGame(Object.values(G.res).reduce((a,b)=>a+b,0)/(2*G.items.length)),400)}
 /* order the boxes */
@@ -484,6 +513,53 @@ function scale(){if(G.i>=G.items.length)return finishGame(G.score/G.items.length
  app.innerHTML=gameShell(G.title,`<p class="q">اسمع الحرف، ثم اضغط على الكفة التي فيها</p><button class="big-play" data-hears="${it.ans}" aria-label="استمع">${playIco}</button>
  <div class="scale">${it.pr.map((x,k)=>`<button class="pan" data-pan="${k}">${x}</button>`).join('')}</div><div class="fb" id="fb"></div>`,100*G.i/G.items.length);
  setTimeout(()=>say(it.ans),300)}
+/* build the sentence */
+function buildStart(){if(G.i>=G.items.length)return finishGame(G.score/G.items.length);const s=G.items[G.i];const words=s.split(' ');
+ G.cur={s,words,order:shuf(words.map((w,i)=>i)),k:0,tries:0,errs:0,phase:'reveal',slots:words.map(()=>null),arrTries:0};
+ if(G.cur.order.every((v,i)=>v===i)&&words.length>1)G.cur.order.reverse();buildView()}
+function micOrSelf(id,w){return micOK(w)?`<button class="mic" id="${id}" aria-label="اقرأ">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-bself="1">قرأتها</button>`}
+function buildView(){const c=G.cur;const prog=100*(G.i+(c.phase==='reveal'?0.33*c.k/c.words.length:c.phase==='arrange'?0.5:0.8))/G.items.length;
+ if(c.phase==='reveal'){const w=c.words[c.order[c.k]];
+  app.innerHTML=gameShell(G.title,`<p class="q">اقرأ الكلمة بصوتك لتظهر التي بعدها (${AR(c.k+1)} من ${AR(c.words.length)})</p>
+  <div class="chips">${c.order.slice(0,c.k).map(i=>`<span class="chip done">${c.words[i]}</span>`).join('')}</div>
+  <div class="card"><div class="wordrow" id="bw">${esc(w)}</div></div>
+  <div class="acts" style="margin-top:14px">${micOrSelf('bMic',w)}<button class="ico" data-say="${w}" aria-label="استمع">${playIco}</button></div>
+  <p class="note" id="liveHeard" style="text-align:center;margin-top:8px"></p>`,prog);return}
+ if(c.phase==='arrange'){
+  app.innerHTML=gameShell(G.title,`<p class="q">اسحب الكلمات إلى المربعات لترتّب الجملة</p>
+  <div class="slots" id="bSlots">${c.slots.map((x,j)=>`<span class="slot${x!=null?' full':''}" data-slot="${j}">${x!=null?`<span class="chip" data-chip="${x}">${c.words[x]}</span>`:''}</span>`).join('')}</div>
+  <div class="chips pool" id="bPool">${c.order.filter(i=>!c.slots.includes(i)).map(i=>`<span class="chip" data-chip="${i}">${c.words[i]}</span>`).join('')}</div>
+  <p class="note" style="text-align:center">يمكنك أيضًا أن تضغط على الكلمة لتنتقل إلى أول مربع فارغ، وتضغط عليها في المربع لتعيدها.</p>
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="pill" id="bCheck" ${c.slots.includes(null)?'disabled':''}>تحقّق</button></div><div class="fb" id="fb"></div>`,prog);return}
+ /* read the whole sentence */
+ app.innerHTML=gameShell(G.title,`<p class="q">أحسنت الترتيب! اقرأ الجملة كاملة بصوتك</p>
+  <div class="card"><div class="wordrow" id="bw">${esc(c.s)}</div></div>
+  <div class="acts" style="margin-top:14px">${micOrSelf('bMic',c.s)}<button class="ico" data-say="${c.s}" aria-label="استمع">${playIco}</button></div>
+  <p class="note" id="liveHeard" style="text-align:center;margin-top:8px"></p><div class="fb" id="fb"></div>`,prog)}
+function buildRead(ok,r){const c=G.cur;const target=c.phase==='reveal'?c.words[c.order[c.k]]:c.s;
+ if(ok){c.tries=0;if(c.phase==='reveal'){c.k++;if(c.k>=c.words.length)c.phase='arrange';buildView()}else{if(!c.errs)G.score++;else G.miss.push(c.s);fb(true,praise(),'')}return}
+ c.tries++;c.errs++;$('#bw').innerHTML=wordHTML(target,r&&r.bad||[]);const l=$('#liveHeard');
+ if(c.tries<3)l.textContent='حاول مرة أخرى، وانظر إلى الجزء الملوّن.';
+ else if(c.tries===3){logErr(target);l.textContent=(r&&r.hint||'انظر إلى الجزء الملوّن')+'. اسمعها ثم أعدها.';quickHelp(target,r&&r.bad)}
+ else{G.miss.push(target);c.tries=0;if(c.phase==='reveal'){c.k++;if(c.k>=c.words.length)c.phase='arrange';buildView()}else fb(false,'سنعود إليها لاحقًا','')}}
+function buildPlace(i,slot){const c=G.cur;if(c.phase!=='arrange')return;const from=c.slots.indexOf(i);if(from>=0)c.slots[from]=null;
+ if(slot==null){/* back to the pool */}else{if(c.slots[slot]!=null&&from>=0)c.slots[from]=c.slots[slot];c.slots[slot]=i}buildView()}
+function buildCheck(){const c=G.cur;const wrong=c.slots.map((x,j)=>x===j?-1:j).filter(j=>j>=0);
+ if(!wrong.length){c.phase='read';c.tries=0;say(c.s);buildView();return}
+ c.arrTries++;c.errs++;const sl=$$('[data-slot]');wrong.forEach(j=>sl[j].classList.add('bad'));
+ if(c.arrTries>=3){fb(false,'هذا هو الترتيب الصحيح','اسمع الجملة، ثم اقرأها.');c.slots=c.words.map((w,i)=>i);setTimeout(()=>{c.phase='read';c.tries=0;say(c.s);buildView()},1800)}
+ else fb(false,'حاول مرة أخرى','المربعات الحمراء فيها كلمة في غير مكانها.',false)}
+/* drag and drop that works with touch and mouse (pointer events) */
+let drag=null;
+document.addEventListener('pointerdown',e=>{const ch=e.target.closest('[data-chip]');if(!ch||!G||G.kind!=='build'||G.cur.phase!=='arrange')return;e.preventDefault();
+ const r=ch.getBoundingClientRect();const gh=ch.cloneNode(true);gh.classList.add('ghost');gh.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:50`;document.body.appendChild(gh);
+ drag={i:+ch.dataset.chip,gh,dx:e.clientX-r.left,dy:e.clientY-r.top,x0:e.clientX,y0:e.clientY,moved:false,el:ch};ch.style.opacity=.35;try{ch.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-drag.x0)+Math.abs(e.clientY-drag.y0)>6)drag.moved=true;drag.gh.style.left=(e.clientX-drag.dx)+'px';drag.gh.style.top=(e.clientY-drag.dy)+'px';
+ $$('[data-slot]').forEach(s=>s.classList.remove('over'));const u=document.elementFromPoint(e.clientX,e.clientY);const sl=u&&u.closest('[data-slot]');if(sl)sl.classList.add('over')});
+document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;d.gh.remove();d.el.style.opacity='';
+ const u=document.elementFromPoint(e.clientX,e.clientY);const sl=u&&u.closest('[data-slot]');const inPool=u&&u.closest('#bPool');const c=G.cur;
+ if(!d.moved){/* a tap: pool -> first empty slot, slot -> pool */const from=c.slots.indexOf(d.i);if(from>=0)buildPlace(d.i,null);else{const f=c.slots.indexOf(null);if(f>=0)buildPlace(d.i,f)}say(c.words[d.i]);return}
+ if(sl)buildPlace(d.i,+sl.dataset.slot);else if(inPool)buildPlace(d.i,null);else buildView()});
 /* fluency race */
 function race(){if(G.i>=G.items.length){const secs=(performance.now()-G.t0)/1000;const words=G.items.join(' ').split(' ').length;const wpm=Math.round(words/secs*60);const key='race-'+G.sec;const prev=st.best[key];if(!prev||wpm>prev)st.best[key]=wpm;save();
   app.innerHTML=gameShell(G.title,`<div class="card end"><h2>انتهى السباق</h2><p class="timer">${AR(wpm)} كلمة في الدقيقة</p><p class="lead" style="margin:8px auto">${prev?(wpm>prev?'سبقت وقتك السابق! أحسنت.':'وقتك السابق كان '+AR(prev)+' كلمة في الدقيقة. حاول مرة أخرى.'):'هذا أول سباق لك.'}</p><p>قرأت صحيحًا ${AR(G.right)} من ${AR(G.items.length)}.</p>
@@ -531,10 +607,39 @@ let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*
 function route(){const h=location.hash.slice(1)||'map';curView=h;$('#dock').classList.remove('open');
  if(h.startsWith('st-'))stationView(h.slice(3));
  else if(h==='parent')parentView();
+ else if(h==='text')textList();
+ else if(h.startsWith('text-'))textView(h.slice(5));
  else if(h==='warmup'){startGame('warm',null);G.back='#map';G.title='تمرين بداية اليوم';G.warm=1;const s=ST.filter((x,i)=>unlocked(i)).pop();G.sec=s?s.sec:'fat';if(G.sec==='rev')G.sec='dam';const C=COMP[G.sec];G.mw=pick(C.w,3);G.pics=null;G.ss=pick(C.s,1);G.tot=4;comp()}
  else if(h==='daily'){const s=ST.filter((x,i)=>unlocked(i)).pop();startGame('daily',null);G.sec=s?s.sec:'fat';G.items=buildQuiz(G.sec,'daily');G.back=s?'#st-'+s.id:'#map';quiz()}
  else mapView();scrollTo(0,0)}
 function go(h){if(location.hash===h)route();else location.hash=h}
+/* ---------- optional connected-reading page ---------- */
+/* to add a passage: {id, t, lines:[...]} ; when a recording is ready, add audio:'audio/text-<id>.mp3' */
+const TEXTS=[{id:'umar',t:'قصة عُمَر',pg:'ص23',lines:W.umar},{id:'karam',t:'قصة كَرَم',pg:'ص23',lines:W.karam}];
+let TX=null;
+function textList(){app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">اختيارية</span></div><h1>القراءة المتصلة</h1>
+ <p class="lead">نص كامل يظهر باهتًا، وكلما قرأت كلمة صحيحة ظهرت واضحة. اقرأ سطرًا سطرًا بالميكروفون.</p>
+ <div class="acts-grid">${TEXTS.map(x=>{const p=st.text&&st.text[x.id];return `<button class="act" data-go="#text-${x.id}"><b>${x.t}</b><span>${x.lines.length} أسطر · ${x.pg}</span>${p?`<small class="note">${p.done?'أتممتها':'وصلت إلى السطر '+AR(p.line+1)}</small>`:''}</button>`}).join('')}</div>`}
+function textView(id){const X=TEXTS.find(x=>x.id===id);if(!X)return textList();st.text=st.text||{};const p=st.text[id]||{line:0,read:{}};
+ TX={X,line:p.line>=X.lines.length?0:p.line,read:p.done?{}:(p.read||{}),tries:0};textRender()}
+function textSave(done){st.text[TX.X.id]={line:TX.line,read:TX.read,done:!!done};save()}
+function textRender(bad){const X=TX.X;
+ app.innerHTML=`<div class="top"><button class="back" data-go="#text">→ النصوص</button><span class="tag">${X.t} · ${X.pg}</span></div>
+ <div class="card tpage">${X.lines.map((ln,li)=>`<p class="tline${li===TX.line?' cur':''}" data-tl="${li}">${ln.split(' ').map((w,wi)=>{const k=li+'-'+wi;const b=li===TX.line&&bad&&bad.find(x=>x.w===wi);
+   return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}</p>`).join('')}</div>
+ <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>`}
+ <p class="note" id="liveHeard"></p></div>`;
+ const c=$('.tline.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
+function textNext(){TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
+function textResult(r){const ln=TX.X.lines[TX.line];const words=ln.split(' ');const badW=new Set((r.bad||[]).map(b=>b.w));
+ words.forEach((w,wi)=>{if(r.ok||!badW.has(wi))TX.read[TX.line+'-'+wi]=1});
+ if(r.ok||words.every((w,wi)=>TX.read[TX.line+'-'+wi])){textSave();setTimeout(textNext,700);textRender();$('#liveHeard').textContent=praise();return}
+ TX.tries++;textSave();textRender(r.bad);const l=$('#liveHeard');
+ if(TX.tries<3)l.textContent='حاول مرة أخرى. الكلمات الباهتة لم تظهر بعد، والحرف الملوّن يحتاج انتباهًا.';
+ else if(TX.tries===3){const b=r.bad[0];const w=words[b.w];logErr(w);l.textContent=(r.hint||'انتبه للكلمة الملوّنة')+'. اسمعها ثم أعد السطر.';quickHelp(w,[{w:0,l:b.l}])}
+ else{l.textContent='لا بأس، ننتقل إلى السطر التالي.';words.forEach((w,wi)=>TX.read[TX.line+'-'+wi]=1);setTimeout(textNext,1200)}}
+function textListen(){const X=TX.X,ln=X.lines[TX.line].split(' ');const sp=$$(`[data-tl="${TX.line}"] .tw`);
+ say(ln,i=>{sp.forEach(e=>e.classList.remove('hl'));sp[i]&&sp[i].classList.add('hl');if(i===ln.length-1)setTimeout(()=>sp.forEach(e=>e.classList.remove('hl')),900)})}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]');if(!t)return;const d=t.dataset;
  if(d.go){go(d.go);return}
@@ -562,20 +667,36 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  /* order */
  if(d.hearw){say(d.hearw);return}
  if(d.ord!=null){const c=G.cur;const o=c.sh[+d.ord];if(t.disabled)return;const slots=$$('#ordSlots span');
-  if(o.x===c.c[c.pos]){slots[c.pos].textContent=o.x;slots[c.pos].classList.add('hi');t.disabled=true;t.classList.add('ok');say(c.c.slice(0,c.pos+1).join(''));c.pos++;
+  if(o.x===c.c[c.pos]){c.errHere=0;slots[c.pos].textContent=o.x;slots[c.pos].classList.add('hi');t.disabled=true;t.classList.add('ok');say(c.c.slice(0,c.pos+1).join(''));c.pos++;
    if(c.pos>=c.c.length){if(!c.err)G.score++;else G.miss.push(c.w);setTimeout(()=>say(c.w),700);fb(true,praise(),'اقرأ الكلمة الآن بصوتك: '+c.w)}}
-  else{c.err++;t.classList.add('bad');setTimeout(()=>t.classList.remove('bad'),600);say(c.c[c.pos])}return}
+  else{c.err++;c.errHere=(c.errHere||0)+1;t.classList.add('bad');setTimeout(()=>t.classList.remove('bad'),600);
+   if(c.errHere>=3){say(c.c[c.pos]);const bs=$$('[data-ord]');const k=c.sh.findIndex((o,j)=>o.x===c.c[c.pos]&&!bs[j].disabled);if(bs[k]){bs[k].classList.add('hint');setTimeout(()=>bs[k].classList.remove('hint'),1500)}}}return}
  /* hunt */
  if(d.hunt){say(G.cur.said);return}
  if(d.hl!=null&&G&&G.kind==='hunt'&&!G.cur.answered){const k=+d.hl;const c=G.cur;const sp=$$('[data-hl]');
   if(k===c.i){c.answered=1;sp[k].classList.add('hi');if(!c.tries)G.score++;else G.miss.push(c.w);fb(true,praise(),'الصحيح: '+c.w+'، وأنا قلت: '+c.said);say(c.w)}
-  else{c.tries++;sp[k].classList.add('bad');if(c.tries>=2){c.answered=1;G.miss.push(c.w);sp[c.i].classList.add('hi');fb(false,'الخطأ كان هنا','الصحيح: '+c.w+'، وأنا قلت: '+c.said);say([c.said,c.w])}}return}
+  else{c.tries++;sp[k].classList.add('bad');if(c.tries>=3){c.answered=1;G.miss.push(c.w);sp[c.i].classList.add('hi');fb(false,'الخطأ كان هنا','الصحيح: '+c.w+'، وأنا قلت: '+c.said);say([c.said,c.w])}}return}
  /* scale */
  if(d.hears){say(d.hears);return}
- if(d.pan!=null&&!G.answered){const it=G.items[G.i];const ok=it.pr[+d.pan]===it.ans;G.answered=true;t.classList.add(ok?'ok':'bad');if(ok)G.score++;else{G.miss.push(it.ans);$$('.pan')[it.pr.indexOf(it.ans)].classList.add('ok');say(it.pr)}fb(ok,ok?praise():'انتبه للفرق',ok?'':'سمعت '+it.ans+'، والآخر '+it.pr.find(x=>x!==it.ans));return}
+ if(d.pan!=null&&!G.answered&&!t.classList.contains('bad')){const it=G.items[G.i];const ok=it.pr[+d.pan]===it.ans;t.classList.add(ok?'ok':'bad');
+  if(ok){G.answered=true;if(!it.wrong)G.score++;else G.miss.push(it.ans);fb(true,praise(),it.wrong?'سمعت '+it.ans+'، والآخر '+it.pr.find(x=>x!==it.ans):'');say(it.ans);return}
+  it.wrong=(it.wrong||0)+1;say(it.ans);return}
+ /* connected reading */
+ if(t.id==='tMic'){const target=TX.X.lines[TX.line];startMic(t,(r)=>{const l=$('#liveHeard');if(r==null){l.textContent='لم يعمل الميكروفون.';return}if(!r){l.textContent='لم أسمع شيئًا، حاول مرة أخرى.';return}textResult(r)},target);return}
+ if(d.tself){textResult({ok:true,bad:[]});return}
+ if(t.id==='tSkip'){textNext();return}
+ if(t.id==='tAgain'){TX.line=0;TX.read={};textSave();textRender();return}
+ if(t.id==='tListen'){textListen();return}
+ /* build */
+ if(t.id==='bMic'){const c=G.cur;const target=c.phase==='reveal'?c.words[c.order[c.k]]:c.s;startMic(t,(r)=>{if(r==null){$('#liveHeard').textContent='لم يعمل الميكروفون.';return}if(!r){$('#liveHeard').textContent='لم أسمع شيئًا، حاول مرة أخرى.';return}buildRead(r.ok,r)},target);return}
+ if(d.bself){buildRead(true);return}
+ if(t.id==='bCheck'){buildCheck();return}
  /* race */
  if(t.id==='raceMic'){if(!G.t0)G.t0=performance.now();startMic(t,(txt)=>{const w=G.items[G.i];if(txt==null){$('#liveHeard').textContent='لم يعمل الميكروفون.';return}const r=txt||{ok:false,bad:[]};
-  if(r.ok||G.tries>=1){if(r.ok)G.right++;else G.miss.push(w);G.i++;race()}else{G.tries++;logErr(w);$('#raceW').innerHTML=wordHTML(w,r.bad);$('#liveHeard').textContent=(r.hint||'لم أسمعها جيدًا')+'، أعد الجملة.'}},G.items[G.i]);return}
+  if(r.ok){if(!G.tries)G.right++;G.i++;race();return}G.tries++;$('#raceW').innerHTML=wordHTML(w,r.bad);
+  if(G.tries<3){$('#liveHeard').textContent='حاول مرة أخرى، وانظر إلى الجزء الملوّن.'}
+  else if(G.tries===3){logErr(w);$('#liveHeard').textContent=(r.hint||'انظر إلى الجزء الملوّن')+'. اسمعها ثم أعدها.';quickHelp(w,r.bad)}
+  else{G.miss.push(w);G.i++;race()}},G.items[G.i]);return}
  if(d.raceself){if(!G.t0)G.t0=performance.now();G.right++;G.i++;race();return}
  if(d.racefin){finishGame(+d.racefin);return}
  /* comprehension */
@@ -583,15 +704,20 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.mp!=null){if(G.sel==null){say(G.pics[+d.mp][0]);return}const w=G.mw[G.sel],p=G.pics[+d.mp];
   if(w[0]===p[0]){G.done.push(w[0]);if(!G.wrongM?.includes(w[0]))G.score++;G.sel=null;say(w[0]);if(G.done.length>=G.mw.length)G.phase='s';comp()}
   else{(G.wrongM=G.wrongM||[]).push(w[0]);G.miss.push(w[0]);t.classList.add('bad');setTimeout(()=>t.classList.remove('bad'),600)}return}
- if(d.cs!=null&&!G.cur.answered){const o=G.cur.opts[+d.cs];const ok=o===G.cur.s;G.cur.answered=1;G.done.push(G.cur.s[0]);t.classList.add(ok?'ok':'bad');if(ok)G.score++;else{G.miss.push(G.cur.s[0]);$$('[data-cs]')[G.cur.opts.indexOf(G.cur.s)].classList.add('ok')}fb(ok,ok?praise():'ليست هذه',ok?'':'اسمع الجملة مرة أخرى');say(G.cur.s[0]);return}
+ if(d.cs!=null&&!G.cur.answered&&!t.classList.contains('bad')){const o=G.cur.opts[+d.cs];const ok=o===G.cur.s;t.classList.add(ok?'ok':'bad');
+  if(ok){G.cur.answered=1;G.done.push(G.cur.s[0]);if(!G.cur.wrong)G.score++;else G.miss.push(G.cur.s[0]);fb(true,praise(),'');say(G.cur.s[0]);return}
+  G.cur.wrong=(G.cur.wrong||0)+1;if(G.cur.wrong>=2){G.cur.answered=1;G.done.push(G.cur.s[0]);G.miss.push(G.cur.s[0]);$$('[data-cs]')[G.cur.opts.indexOf(G.cur.s)].classList.add('ok');fb(false,'هذه صورتها','اقرأ الجملة مرة أخرى');say(G.cur.s[0])}return}
  /* quiz */
- if(d.qo!=null&&!G.answered){const q=G.items[G.i];const o=q.opts[+d.qo];const ok=o===q.ans;G.answered=true;t.classList.add(ok?'ok':'bad');if(ok)G.score++;else{G.miss.push(q.ans);logErr(q.ans);$$('[data-qo]')[q.opts.indexOf(q.ans)].classList.add('ok');say(q.ans)}fb(ok,ok?praise():'الصحيح هو '+q.ans,'');return}
+ if(d.qo!=null&&!G.answered&&!t.classList.contains('bad')){const q=G.items[G.i];const o=q.opts[+d.qo];const ok=o===q.ans;t.classList.add(ok?'ok':'bad');
+  if(ok){G.answered=true;if(!G.tries)G.score++;else G.miss.push(q.ans);fb(true,praise(),'');return}
+  G.tries++;const left=$$('[data-qo]').filter(x=>!x.classList.contains('bad')).length;
+  if(G.tries>=3||left<=1){G.answered=true;G.miss.push(q.ans);logErr(q.ans);$$('[data-qo]')[q.opts.indexOf(q.ans)].classList.add('ok');say(q.ans);fb(false,'الصحيح هو '+q.ans,'')}else{say(q.ans)}return}
  if(t.id==='qMic'){const q=G.items[G.i];startMic(t,(txt,dur)=>{const l=$('#liveHeard');if(txt==null){l.textContent='لم يعمل الميكروفون.';return}if(!txt){l.textContent='لم أسمع شيئًا، حاول مرة أخرى.';return}const r=txt;
   if(r.ok){if(!G.tries)G.score++;logOk(q.w);$('#qw').innerHTML=esc(q.w);fb(true,praise(),tooSlow(q.w,dur)?'جرّب أن تقرأ أسرع قليلًا.':'');}
-  else{G.tries++;logErr(q.w);$('#qw').innerHTML=wordHTML(q.w,r.bad);if(G.tries>=2){G.miss.push(q.w);quickHelp(q.w,r.bad);fb(false,r.hint||'انظر إلى الحرف الملوّن','اسمعها مقطعًا مقطعًا، ثم تابع.');$('#fb').insertAdjacentHTML('beforeend','<button class="pill ghost sm" data-qok="1">ولي الأمر: قرأها صحيحة</button>')}else l.textContent=(r.hint||'لم أسمعها جيدًا')+'، أعدها لي.'}},q.w);return}
+  else{G.tries++;if(G.tries>=3)logErr(q.w);$('#qw').innerHTML=wordHTML(q.w,r.bad);if(G.tries>=3){G.miss.push(q.w);quickHelp(q.w,r.bad);fb(false,r.hint||'انظر إلى الحرف الملوّن','اسمعها مقطعًا مقطعًا، ثم تابع.');$('#fb').insertAdjacentHTML('beforeend','<button class="pill ghost sm" data-qok="1">ولي الأمر: قرأها صحيحة</button>')}else l.textContent='حاول مرة أخرى، وانظر إلى الجزء الملوّن.'}},q.w);return}
  if(d.qok){G.score++;G.miss=G.miss.filter(x=>x!==G.items[G.i].w);logOk(G.items[G.i].w);t.remove();return}
  if(d.qself!=null&&!G.answered){G.answered=true;const q=G.items[G.i];if(d.qself==='1'){G.score++;logOk(q.w);fb(true,praise(),'')}else{G.miss.push(q.w);logErr(q.w);quickHelp(q.w);fb(false,'لا بأس','اسمع التهجي السريع ثم أعدها.')}return}
- if(d.next){if(G.kind==='order'||G.kind==='hunt'||G.kind==='scale'){G.i++;({order,hunt,scale})[G.kind]()}else if(G.kind==='comp'||G.kind==='warm'){comp()}else{G.i++;quiz()}return}
+ if(d.next){if(G.kind==='build'){G.i++;buildStart();return}if(G.kind==='order'||G.kind==='hunt'||G.kind==='scale'){G.i++;({order,hunt,scale})[G.kind]()}else if(G.kind==='comp'||G.kind==='warm'){comp()}else{G.i++;quiz()}return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dock').classList.remove('open');$('#gate').classList.remove('open')}if(e.key==='Enter'&&e.target.id==='gateIn')$('#gateOk').click();
  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.hl!=null){e.preventDefault();e.target.click()}});
