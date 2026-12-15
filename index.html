@@ -367,11 +367,12 @@ async function finishRec(){if(!listening)return;listening=false;micBtn&&micBtn.c
  const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
  const a=Math.max(0,Math.floor((speechAt-0.25)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
  const lb=$('#liveHeard');if(lb)lb.textContent='أفكّر…';
- try{const L=await Noor.run(ort,sess,downTo16k(x.subarray(a,b),sr));const r=Noor.judge(L,micTarget);micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
+ try{const L=await Noor.run(ort,sess,downTo16k(x.subarray(a,b),sr));const r=Noor.judge(L,micTarget);if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
 /* model result -> {ok, bad:[{w,l:[cluster indexes]}], hint} */
 const VN={'َ':'فتحة','ُ':'ضمة','ِ':'كسرة'};
 function toBad(r){const by={};r.bad.forEach(b=>{(by[b.w]=by[b.w]||[]).push(b.c)});let hint='';
- if(r.bad.length){const b=r.bad[0];const word=micTarget.split(/\s+/)[b.w]||'';const ch=(clusters(word)[b.c]||b.want.l)[0];
+ if(r.different){hint=micTarget.includes(' ')?'الكلمة الملوّنة غير ما قرأت، اقرأها كما هي مكتوبة':'هذه ليست الكلمة المكتوبة، اقرأها كما هي'}
+ else if(r.bad.length){const b=r.bad[0];const word=micTarget.split(/\s+/)[b.w]||'';const ch=(clusters(word)[b.c]||b.want.l)[0];
   hint=b.letter?`انتبه لحرف «${ch}»`:`انتبه لحركة «${ch}»: هي ${VN[b.want.v]||''}${VN[b.heard.v]?'، وسمعتُها '+VN[b.heard.v]:''}`}
  return{ok:r.ok,bad:Object.keys(by).map(w=>({w:+w,l:[...new Set(by[w])]})),hint,raw:r}}
 const tooSlow=(target,dur)=>dur>Math.max(2.5,syl(target)*0.55+1)*2.2;

@@ -23,16 +23,33 @@ async function run(ort,sess,x){const m=logMel(prep(x));
  const r=await sess.run({mel:new ort.Tensor('float32',m.data,[1,80,m.frames]),riwaya:new ort.Tensor('int64',BigInt64Array.from([0n]),[1])});
  const o=r.logprobs;const T=o.dims[1],C=o.dims[2];return{lp:o.data,T,C}}
 function lse(a,b){if(a===-Infinity)return b;if(b===-Infinity)return a;return a>b?a+Math.log1p(Math.exp(b-a)):b+Math.log1p(Math.exp(a-b))}
-function ctc(L,seq){const{lp,T,C}=L;const ids=[...seq].map(c=>PH.indexOf(c)+1);if(ids.some(i=>i<=0))return -Infinity;
- const ext=[0];ids.forEach(i=>ext.push(i,0));const S=ext.length;let a=new Float64Array(S).fill(-Infinity);a[0]=lp[0*C+ext[0]];a[1]=lp[0*C+ext[1]];
- for(let t=1;t<T;t++){const b=new Float64Array(S).fill(-Infinity);for(let s=0;s<S;s++){let v=a[s];if(s>0)v=lse(v,a[s-1]);if(s>1&&ext[s]!==0&&ext[s]!==ext[s-2])v=lse(v,a[s-2]);b[s]=v+lp[t*C+ext[s]]}a=b}
- return lse(a[S-1],a[S-2])}
+/* CTC log-likelihood of a symbol string. A '?' after a symbol makes it optional (it may be skipped), used for word-final vowels when the reader pauses between words. */
+function ctc(L,seq){const{lp,T,C}=L;const ids=[],opt=[];for(const c of seq){if(c==='?'){if(opt.length)opt[opt.length-1]=true;continue}const i=PH.indexOf(c)+1;if(i<=0)return -Infinity;ids.push(i);opt.push(false)}
+ const n=ids.length;if(!n)return -Infinity;const ext=[0];ids.forEach(i=>ext.push(i,0));const S=ext.length;
+ let a=new Float64Array(S).fill(-Infinity);a[0]=lp[ext[0]];a[1]=lp[ext[1]];if(opt[0]&&n>1){a[2]=lp[0];a[3]=lp[ext[3]]}
+ for(let t=1;t<T;t++){const b=new Float64Array(S).fill(-Infinity),o=t*C;
+  for(let s=0;s<S;s++){let v=a[s];if(s>0)v=lse(v,a[s-1]);
+   if(s%2===1){const j=(s-1)/2;if(s>1&&ext[s]!==ext[s-2])v=lse(v,a[s-2]);if(j>=1&&opt[j-1]){v=lse(v,a[s-3]);if(j>=2&&ids[j-2]!==ids[j])v=lse(v,a[s-4])}}
+   else{const j=s/2;if(j>=1&&opt[j-1]&&s>=2){v=lse(v,a[s-2]);if(s>=3)v=lse(v,a[s-3])}}
+   b[s]=v+lp[o+ext[s]]}a=b}
+ let r=lse(a[S-1],a[S-2]);if(opt[n-1]&&S>=4){r=lse(r,a[S-3]);r=lse(r,a[S-4])}return r}
+/* best single path (Viterbi) through the same graph: frame -> token index (-1 = blank) */
+function viterbi(L,seq){const{lp,T,C}=L;const ids=[],opt=[];for(const c of seq){if(c==='?'){if(opt.length)opt[opt.length-1]=true;continue}const i=PH.indexOf(c)+1;if(i<=0)return null;ids.push(i);opt.push(false)}
+ const n=ids.length;const ext=[0];ids.forEach(i=>ext.push(i,0));const S=ext.length;const bk=new Int16Array(T*S).fill(-1);
+ let a=new Float64Array(S).fill(-Infinity);a[0]=lp[ext[0]];a[1]=lp[ext[1]];if(opt[0]&&n>1){a[2]=lp[0];a[3]=lp[ext[3]]}
+ for(let t=1;t<T;t++){const b=new Float64Array(S).fill(-Infinity),o=t*C;
+  for(let s=0;s<S;s++){const cand=[s];if(s>0)cand.push(s-1);
+   if(s%2===1){const j=(s-1)/2;if(s>1&&ext[s]!==ext[s-2])cand.push(s-2);if(j>=1&&opt[j-1]){cand.push(s-3);if(j>=2&&ids[j-2]!==ids[j])cand.push(s-4)}}
+   else{const j=s/2;if(j>=1&&opt[j-1]&&s>=2){cand.push(s-2);if(s>=3)cand.push(s-3)}}
+   let bv=-Infinity,bi=-1;for(const c of cand)if(c>=0&&a[c]>bv){bv=a[c];bi=c}b[s]=bv+lp[o+ext[s]];bk[t*S+s]=bi}a=b}
+ const ends=[S-1,S-2];if(opt[n-1]&&S>=4)ends.push(S-3,S-4);let s0=ends[0];for(const e of ends)if(a[e]>a[s0])s0=e;
+ const path=new Int32Array(T);for(let t=T-1;t>=0;t--){path[t]=s0%2===1?(s0-1)/2:-1;if(t>0)s0=bk[t*S+s0]}return path}
 function greedy(L){const{lp,T,C}=L;let out='',prev=0;for(let t=0;t<T;t++){let bi=0,bv=-Infinity;for(let c=0;c<C;c++){const v=lp[t*C+c];if(v>bv){bv=v;bi=c}}if(bi!==prev&&bi!==0)out+=PH[bi-1];prev=bi}return out}
 const V=['َ','ُ','ِ'];
 const SIM={'ث':'تسف','ت':'طث','س':'صث','ص':'س','ذ':'زد','ز':'ذ','د':'ض','ض':'د','ط':'ت','ظ':'ذ','ح':'ه','ه':'ح','ق':'ك','ك':'ق','ع':'ء','ء':'ع','ش':'س','ف':'ث'};
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
 const FORGIVE={'ث':'فست','ذ':'زد','ظ':'زذض'};
-const LETTER_MARGIN=5,LETTER_OK=8;
+const LETTER_MARGIN=5,LETTER_OK=8,MISMATCH=6;
 const MARK=/[ً-ْٰ]/;
 function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
 const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
@@ -47,11 +64,14 @@ function unitsOf(text){const U=[];text.trim().split(/\s+/).forEach((word,w)=>{cl
   if(m.includes('ٰ'))U.push({l:'ا',v:'',w,c,fixed:true})})});
  /* a long alif/waw/ya with no vowel after a vowelled letter is a madd: keep it as written */
  return U}
-const joinU=U=>U.map(x=>x.l+x.v).join('');
+const joinU=U=>U.map(x=>x.l+x.v+(x.opt&&x.v?'?':'')).join('');
 function units(w){return unitsOf(w)}
 function sc(L,s){let v=ctc(L,s);if(s.endsWith('َ'))v=Math.max(v,ctc(L,s+'ا'));
  const last=s.slice(-1);if(V.includes(last))v=Math.max(v,ctc(L,s.slice(0,-1))-1.5);return v}
-function judge(L,text){const U=unitsOf(text);const n=U.length;const target=joinU(U);
+function judge(L,text){const U=unitsOf(text);const n=U.length;
+ /* in a sentence, the last vowel of each word (except the last word) may be dropped when the reader pauses; it is not judged */
+ const lastW=U.length?U[U.length-1].w:0;U.forEach((u,i)=>{if(u.w<lastW&&(i===n-1||U[i+1].w!==u.w)&&u.v){u.opt=true;u.fixed=true}});
+ const target=joinU(U);
  const cache=new Map();const S=s=>{if(!cache.has(s))cache.set(s,sc(L,s));return cache.get(s)};
  const free=U.map((u,i)=>u.fixed?-1:i).filter(i=>i>=0);
  let best=U.map(x=>({...x}));
@@ -60,11 +80,22 @@ function judge(L,text){const U=unitsOf(text);const n=U.length;const target=joinU
  const heard=best.map(x=>({...x}));
  for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+LETTER_MARGIN){cur=v;heard[i].l=r}}}
  const hs=S(joinU(heard)),ts=S(target);
+ /* is this the same word at all? compare with the best the model can explain freely */
+ let bp=0;for(let t=0;t<L.T;t++){let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bp+=m}
+ const gap=(bp-hs)/Math.max(1,n);
  const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,w:u.w,c:u.c,letter:!lOk,vowel:!vOk,want:u,heard:h})});
  /* harakat are judged strictly; a letter is only called wrong when the model is very sure */
  const vowelBad=bad.some(x=>x.vowel);
+ /* per word: does the heard audio fit this word at all? */
+ const diffW=new Set();if(U.length&&U[n-1].w>0){const hseq=joinU(heard);const path=viterbi(L,hseq);
+  if(path){const tokU=[];heard.forEach((u,i)=>{tokU.push(i);if(u.v)tokU.push(i)});const nW=U[n-1].w+1;
+   for(let w=0;w<nW;w++){let t0=-1,t1=-1;for(let t=0;t<L.T;t++){const k=path[t];if(k>=0&&U[tokU[k]].w===w){if(t0<0)t0=t;t1=t}}if(t0<0){diffW.add(w);continue}
+    let ps=0,bs=0;for(let t=t0;t<=t1;t++){const k=path[t];const id=k>=0?PH.indexOf(hseq.replace(/\?/g,'')[k])+1:0;ps+=L.lp[t*L.C+id];let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bs+=m}
+    const nu=U.filter(u=>u.w===w).length;if((bs-ps)/Math.max(1,nu)>MISMATCH)diffW.add(w)}}}
+ if(diffW.size&&diffW.size<(U[n-1].w+1)){const badD=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u})).filter(b=>diffW.has(b.w));return{ok:false,bad:badD,heard:joinU(heard),target,margin:hs-ts,gap,different:true,diffWords:[...diffW],greedy:greedy(L)}}
+ if(gap>MISMATCH){const all=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u}));return{ok:false,bad:all,heard:'',target,margin:hs-ts,gap,different:true,greedy:greedy(L)}}
  const ok=!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-LETTER_OK);
- return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,greedy:greedy(L)}}
+ return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,gap,greedy:greedy(L)}}
 const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;
 })(this);
