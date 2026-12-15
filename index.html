@@ -223,7 +223,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 110px;col
 #buddy .bub.on{opacity:1;transform:none}
 #buddy .blink{animation:blink 4.5s infinite;transform-origin:center 50%;transform-box:fill-box}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-body{padding-bottom:120px}
+
 .hello{max-width:760px;margin:30px auto;text-align:center}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
 .pick button{background:var(--card);border:3px solid var(--line);border-radius:28px;padding:16px 10px 12px;cursor:pointer;font-size:20px;font-weight:800;color:var(--ink)}
@@ -320,6 +320,7 @@ const ST=[
  note:{b:'اختر مع الطفل ثلاثة أنشطة على الأقل.',d:'دعه يحاول وحده أولًا، ولا تنطق عنه. زر السماعة هو المساعدة.',a:'راجع في قسم ولي الأمر الكلمات التي أخطأ فيها.'}},
 {id:'f5',sec:'fat',stage:'راجع',t:'مراجعة واختبار الفتحة',pg:'3 إلى 12',kind:'review',
  note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة، والنجاح من 80%.',a:'إن لم ينجح فأعد مرحلة "اقرأ" ثم الاختبار في يوم آخر.'}},
+{id:'f6',sec:'fat',stage:'النص',t:'ختام الفتحة: النص الكامل',pg:'12',kind:'text',texts:['fat'],note:{b:'اقرأ النص مع الطفل مرة قبل أن يبدأ.',d:'يقرأ الطفل السطر كاملًا، فتظهر كل كلمة قرأها صحيحة. لا تصحّح له قبل المحاولة الثالثة.',a:'أتمّ النص لتُفتح الحركة التالية. أعده في يوم آخر ليجمع نجومًا أكثر.'}},
 {id:'k1',sec:'kas',stage:'تعرّف',t:'الحروف بحركة الكسر',pg:'13',blocks:[{k:'drill',h:K,h2:'الحروف بالكسر'},{k:'words',src:'p13',h:'مقاطع (ص13)'},{k:'pairs',h:K}],
  note:{b:'راجع تدريبات الفتح (ص8 إلى 12).',d:'يخفض الطفل شفتيه عند النطق بالحرف المكسور، دون إطالة الصوت حتى لا يتولد حرف مد.',a:'اقرأ المقاطع مرة ثانية بلا هجاء.'}},
 {id:'k2',sec:'kas',stage:'تهجّ',t:'كلمات بالتهجي السريع',pg:'14 و15',blocks:[{k:'spell',src:['p14','p15'],chunkFrom:'p15',h:'الدرس الثاني والثالث (ص14 و15)'}],
@@ -328,6 +329,7 @@ const ST=[
  note:{b:'راجع ص6 و7 و13 يوميًا قبل الدرس الجديد.',d:'يقرأ الكلمة كاملة بلا هجاء. والهدف من الجمل التكرار حتى يعتاد قراءتها.',a:'راجع جمل الفتح (ص12).'}},
 {id:'k4',sec:'kas',stage:'تدرّب',t:'أنشطة الكسرة',pg:'13 إلى 17',kind:'practice',note:{b:'اختر ثلاثة أنشطة على الأقل.',d:'انتبه للفرق بين الفتحة والكسرة في صياد الخطأ.',a:'راجع أخطاءه في قسم ولي الأمر.'}},
 {id:'k5',sec:'kas',stage:'راجع',t:'مراجعة واختبار الكسرة',pg:'13 إلى 17',kind:'review',note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة، والنجاح من 80%.',a:'إن لم ينجح فأعد مرحلة "اقرأ".'}},
+{id:'k6',sec:'kas',stage:'النص',t:'ختام الكسرة: النص الكامل',pg:'17',kind:'text',texts:['kas'],note:{b:'اقرأ النص مع الطفل مرة قبل أن يبدأ.',d:'يقرأ الطفل السطر كاملًا، فتظهر كل كلمة قرأها صحيحة. لا تصحّح له قبل المحاولة الثالثة.',a:'أتمّ النص لتُفتح الحركة التالية. أعده في يوم آخر ليجمع نجومًا أكثر.'}},
 {id:'d1',sec:'dam',stage:'تعرّف',t:'الحروف بحركة الضم (القاعدة)',pg:'18',blocks:[{k:'drill',h:D,h2:'الحروف بالضم'},{k:'tri',h:'الفتح والكسر والضم معًا (ص18)'},{k:'pairs',h:D}],
  note:{b:'هذه صفحة "القاعدة"، تُقرأ يوميًا مع ص6 و7.',d:'احرص على عدم الزيادة في ضم الحرف حتى لا يتولد منه حرف مد. وكل طفل يقرأ وحده.',a:'أعد قراءة الحروف بلا هجاء.'}},
 {id:'d2',sec:'dam',stage:'تهجّ',t:'كلمات بالتهجي السريع',pg:'19 و20',blocks:[{k:'spell',src:['p19','p20'],chunkFrom:'p20',h:'دروس الضم: الثاني إلى الرابع (ص19 و20)'}],
@@ -336,9 +338,11 @@ const ST=[
  note:{b:'راجع ص6 و7 و18، وتدريبات الكسر ص14 إلى 17.',d:'القراءة تجميعًا بلا هجاء.',a:'كرر الكلمات التي تعثر فيها.'}},
 {id:'d4',sec:'dam',stage:'تدرّب',t:'أنشطة الضمة',pg:'18 إلى 21',kind:'practice',note:{b:'اختر ثلاثة أنشطة على الأقل.',d:'صياد الخطأ يدرّب على التمييز بين الحركات الثلاث.',a:'راجع أخطاءه في قسم ولي الأمر.'}},
 {id:'d5',sec:'dam',stage:'راجع',t:'مراجعة واختبار الضمة',pg:'18 إلى 21',kind:'review',note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة، والنجاح من 80%.',a:'إن لم ينجح فأعد مرحلة "اقرأ".'}},
+{id:'d6',sec:'dam',stage:'النص',t:'ختام الضمة: النص الكامل',pg:'22',kind:'text',texts:['dam'],note:{b:'اقرأ النص مع الطفل مرة قبل أن يبدأ.',d:'يقرأ الطفل السطر كاملًا، فتظهر كل كلمة قرأها صحيحة. لا تصحّح له قبل المحاولة الثالثة.',a:'أتمّ النص لتُفتح الحركة التالية. أعده في يوم آخر ليجمع نجومًا أكثر.'}},
 {id:'r1',sec:'rev',stage:'اقرأ',t:'جمل وقصتان',pg:'22 و23',blocks:[{k:'sent',src:'p22',h:'تدريب 1 (ص22)'},{k:'story',src:'umar',h:'عُمَرُ (ص23)'},{k:'story',src:'karam',h:'كَرَمُ (ص23)'}],
  note:{b:'القراءة اليومية لصفحات 6 و7 و18.',d:'تُقرأ الجمل كلمة كلمة، ثم يجمع بين كلمتين أو ثلاث. يقرأ المعلم أولًا، ثم يقرأ الطفل خلفه، ثم وحده.',a:'هذه نهاية الوحدة الأولى، وبعدها لا تهجي.'}},
 {id:'r2',sec:'rev',stage:'تدرّب',t:'أنشطة المراجعة',pg:'3 إلى 23',kind:'practice',note:{b:'اختر ثلاثة أنشطة.',d:'سباق الطلاقة هنا مهم: الهدف القراءة بلا تقطيع.',a:'سجّل وقته وقارنه بنفسه فقط.'}},
+{id:'r4',sec:'rev',stage:'النص',t:'النصوص الختامية للوحدة',pg:'22 و23',kind:'text',texts:['rev','umar','karam'],note:{b:'هذه أطول نصوص الوحدة. اقرأها مع الطفل على أيام إن احتاج.',d:'يقرأ سطرًا سطرًا، وتظهر الكلمات حين يقرؤها صحيحة.',a:'بعد إتمام النصوص الثلاثة يُفتح اختبار الوحدة.'}},
 {id:'r3',sec:'rev',stage:'راجع',t:'اختبار الوحدة الأولى',pg:'3 إلى 23',kind:'review',note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة من كل الوحدة.',a:'بعد النجاح ينتقل إلى وحدة السكون.'}}
 ];
 const SEC_POOL={fat:{w:[...W.p8,...W.p9,...W.p10,...W.p11],s:W.p12,h:[F]},kas:{w:[...W.p14,...W.p15,...W.p16],s:W.p17,h:[F,K]},dam:{w:[...W.p19,...W.p20,...W.p21],s:W.p22.slice(0,12),h:[F,K,D]},rev:{w:[...W.p11,...W.p16,...W.p21],s:[...W.p22,...W.umar,...W.karam],h:[F,K,D]}};
@@ -481,7 +485,7 @@ function mapView(){
  const cur=ST.findIndex((s,i)=>!st.done[s.id]&&unlocked(i));const hi=ST.findIndex(s=>hardOf(s.id).length);const nextI=cur>=0?cur:hi>=0?hi:ST.length-1;
  const daily=st.lastDay!==today();
  app.innerHTML=`<section class="hero"><div><span class="tag">الوحدة الأولى من نور البيان</span><h1>الحركات: الفتحة والكسرة والضمة</h1>
- <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع. تُفتح كل محطة بعد إتمام التي قبلها.</p>
+ <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع، ثم تختمها بالنص الكامل. تُفتح كل محطة بعد إتمام التي قبلها.</p>
  <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button><span class="ptsbar gpts">🏆 ${AR(unitPts())}</span><small class="note" style="align-self:center">نقاط الوحدة الأولى (النجمة بـ ٢٠ نقطة)</small></div></div>
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
  ${progressStrip()} ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
@@ -586,11 +590,11 @@ const SAY={
  help:()=>['لنسمعها معًا مقطعًا مقطعًا.'],
  effort:()=>['لا بأس، سنعود إليها ونتجاوزها معًا.'],
  done:()=>['أنهيت النشاط! أنا فخور'+(isG()?'ة':'')+' بك.']};
-let buddyT=0;
-function buddy(mood,key){const b=$('#buddy');if(!b||!st.kid)return;const f=b.querySelector('.face');f.innerHTML=buddySVG(KID().g,mood);
+let buddyT=0;const BUDDY_ON=false;
+function buddy(mood,key){const b=$('#buddy');if(!BUDDY_ON||!b||!st.kid)return;const f=b.querySelector('.face');f.innerHTML=buddySVG(KID().g,mood);
  if(mood==='joy'){b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')}
  const bub=b.querySelector('.bub');if(key&&SAY[key]){const L=SAY[key]();bub.textContent=L[Math.random()*L.length|0];bub.classList.add('on');clearTimeout(buddyT);buddyT=setTimeout(()=>{bub.classList.remove('on');f.innerHTML=buddySVG(KID().g,'happy')},3200)}}
-function buddyPos(){const b=$('#buddy');if(!b)return;b.style.display=st.kid&&curView!=='hello'&&curView!=='cert'?'flex':'none';const d=$('#dock');b.style.bottom=(d&&d.classList.contains('open')?d.offsetHeight+8:14)+'px'}
+function buddyPos(){const b=$('#buddy');if(!b)return;b.style.display=BUDDY_ON&&st.kid&&curView!=='hello'&&curView!=='cert'?'flex':'none';const d=$('#dock');b.style.bottom=(d&&d.classList.contains('open')?d.offsetHeight+8:14)+'px'}
 setInterval(buddyPos,300);
 function helloView(){const k=st.kid||{g:'',name:''};
  app.innerHTML=`<div class="hello"><h1>من سيقرأ معنا اليوم؟</h1><p class="lead" style="margin:6px auto">اختر صديقك في الرحلة، واكتب اسمك.</p>
@@ -615,9 +619,10 @@ function blockHTML(b,s,bi){
 function stationView(id){const i=ST.findIndex(s=>s.id===id);const s=ST[i];if(!s)return mapView();
  if(!unlocked(i)){app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button></div><div class="card" style="margin-top:20px"><h2>هذه المحطة مقفلة</h2><p>أكمل المحطة التي قبلها أولًا.</p></div>`+(i>0&&st.done[ST[i-1].id]?hardBox(ST[i-1].id):'');return}
  if(s.kind==='practice')return practiceView(s);
+ if(s.kind==='text')return textStationView(s);
  if(s.kind==='review')return reviewView(s);
  app.innerHTML=stationTop(s)+`<p class="lead">${s.spell==='full'?'اضغط على أي حرف لتسمع تهجيه الكامل مثل "باءٌ فتحة بَ"، ثم اقرأه بصوتك.':s.stage==='تهجّ'?'اضغط على الكلمة لتسمع تهجيها السريع، وتضيء كل خانة وهي تُنطق. ثم اقرأها أنت كاملة.':'اقرأ الكلمة كاملة بلا تهجٍّ. اضغط عليها ثم على الميكروفون.'}</p>`+
- hardBox(s.id)+s.blocks.map((b,bi)=>blockHTML(b,s,bi)).join('')+(s.stage==='اقرأ'?textCard(s.sec==='rev'?'umar':s.sec,1):'')+`<div id="hardSlot"></div><div class="card row" style="justify-content:space-between;margin:26px 0"><p>عندما تنتهي من القراءة انتقل إلى المحطة التالية.</p><button class="pill" data-finish="${s.id}">أنهيت هذه المرحلة</button></div>`;
+ hardBox(s.id)+s.blocks.map((b,bi)=>blockHTML(b,s,bi)).join('')+''+`<div id="hardSlot"></div><div class="card row" style="justify-content:space-between;margin:26px 0"><p>عندما تنتهي من القراءة انتقل إلى المحطة التالية.</p><button class="pill" data-finish="${s.id}">أنهيت هذه المرحلة</button></div>`;
  }
 /* ---------- practice ---------- */
 const ACTS=[
@@ -629,6 +634,12 @@ const ACTS=[
 {id:'race',t:'سباق الطلاقة',d:'اقرأ خمس جمل، وحاول أن تسبق وقتك السابق.'},
 {id:'comp',t:'افهم ما تقرأ',d:'وصّل الكلمة بصورتها، واختر صورة الجملة.'}];
 function textCard(sec,end){const tx=TEXTS.find(x=>x.id===sec);if(!tx)return'';return `<div class="card row textcard" style="justify-content:space-between;margin:18px 0;border:2px solid var(--pri)"><div><b>📖 ${end?'اختم الدرس بالنص الكامل':'القراءة المتصلة (اختيارية)'}</b><p class="note">${tx.t} (${tx.pg}): النص كاملًا باهتًا، وتظهر كل كلمة حين تقرؤها صحيحة.</p></div><button class="pill" data-go="#text-${tx.id}">افتح النص</button></div>`}
+function textStationView(s){st.text=st.text||{};
+ app.innerHTML=stationTop(s)+`<p class="lead">اختم ${s.sec==='rev'?'الوحدة':'هذه الحركة'} بقراءة ${s.texts.length>1?'النصوص كاملة':'النص كاملًا'}. يظهر النص باهتًا، وتظهر كل كلمة حين تقرؤها صحيحة، ولكل سطر ثلاث نجوم.</p>
+ <div class="acts-grid">${s.texts.map(id=>{const X=TEXTS.find(x=>x.id===id);const r=st.text[id]||{};const ls=Object.values(r.ls||{});const got=ls.reduce((a,b)=>a+b,0);
+  return `<button class="act" data-go="#text-${id}"><b>📖 ${X.t}</b><span>${X.pg} · ${AR(X.lines.length)} سطرًا</span>${r.done?`<span class="stars">✓ أتممته · ★ ${AR(got)} من ${AR(3*X.lines.length)}</span>`:r.line?`<small class="note">وصلت إلى السطر ${AR(r.line+1)}</small>`:'<small class="note">لم تبدأه بعد</small>'}</button>`}).join('')}</div>`}
+function textDoneCheck(){ST.forEach(s=>{if(s.kind!=='text')return;const all=s.texts.every(id=>st.text[id]&&st.text[id].done);if(all&&!st.done[s.id]){st.done[s.id]=1;
+  let got=0,tot=0;s.texts.forEach(id=>{const X=TEXTS.find(x=>x.id===id);tot+=3*X.lines.length;got+=Object.values(st.text[id].ls||{}).reduce((a,b)=>a+b,0)});st.stars[s.id]=Math.max(1,Math.round(3*got/Math.max(1,tot)))}});save()}
 function practiceView(s){const a=st.acts[s.id]||{};const n=Object.keys(a).length;
  app.innerHTML=stationTop(s)+hardBox(s.id)+textCard(s.sec)+`<p class="lead">أنهِ ثلاثة أنشطة على الأقل لتفتح المحطة التالية. أنهيت ${AR(n)} من ${AR(ACTS.length)}.</p>
  <div class="acts-grid">${ACTS.map(x=>`<button class="act" data-game="${x.id}" data-st="${s.id}"><b>${x.t}</b><span>${x.d}</span>${a[x.id]!=null?`<span class="stars">${'★'.repeat(a[x.id])}${'☆'.repeat(3-a[x.id])}</span>`:'<small class="note">لم تلعبه بعد</small>'}</button>`).join('')}</div>`}
@@ -810,7 +821,7 @@ function parentView(){if(!parent){openGate();return mapView()}
  <div class="row" style="margin:20px 0"><button class="pill ghost" id="exitParent">الخروج من وضع ولي الأمر</button><button class="pill ghost" id="resetAll">مسح تقدم الطفل</button><span id="resetMsg" class="note"></span></div>`}
 let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*8|0;gateAns=a*b;$('#gateQ').textContent=`كم حاصل ${AR(a)} × ${AR(b)}؟`;$('#gateIn').value='';$('#gateErr').textContent='';$('#gate').classList.add('open');setTimeout(()=>$('#gateIn').focus(),50)}
 /* ---------- router ---------- */
-function route(){stopSpeech();let h=location.hash.slice(1)||'map';if(!st.kid&&h!=='parent')h='hello';curView=h;$('#dock').classList.remove('open');
+function route(){stopSpeech();let h=location.hash.slice(1)||'map';if(BUDDY_ON&&!st.kid&&h!=='parent')h='hello';curView=h;$('#dock').classList.remove('open');
  if(h.startsWith('st-'))stationView(h.slice(3));
  else if(h==='parent')parentView();
  else if(h==='cert')certView();
@@ -824,19 +835,19 @@ function route(){stopSpeech();let h=location.hash.slice(1)||'map';if(!st.kid&&h!
 function go(h){if(location.hash===h)route();else location.hash=h}
 /* ---------- optional connected-reading page ---------- */
 /* to add a passage: {id, t, lines:[...]} ; when a recording is ready, add audio:'audio/text-<id>.mp3' */
-const TEXTS=[{id:'fat',t:'جمل الفتحة',pg:'ص12',lines:W.p12},{id:'kas',t:'جمل الكسرة',pg:'ص17',lines:W.p17},{id:'dam',t:'جمل الضمة',pg:'ص22',lines:W.p22.slice(0,12)},{id:'umar',t:'قصة عُمَر',pg:'ص23',lines:W.umar},{id:'karam',t:'قصة كَرَم',pg:'ص23',lines:W.karam}];
+const TEXTS=[{id:'fat',t:'جمل الفتحة',pg:'ص12',lines:W.p12},{id:'kas',t:'جمل الكسرة',pg:'ص17',lines:W.p17},{id:'dam',t:'جمل الضمة',pg:'ص22',lines:W.p22.slice(0,12)},{id:'rev',t:'جمل المراجعة كاملة',pg:'ص22',lines:W.p22},{id:'umar',t:'قصة عُمَر',pg:'ص23',lines:W.umar},{id:'karam',t:'قصة كَرَم',pg:'ص23',lines:W.karam}];
 let TX=null;
 function textList(){app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">اختيارية</span></div><h1>القراءة المتصلة</h1>
  <p class="lead">نص كامل يظهر باهتًا، وكلما قرأت كلمة صحيحة ظهرت واضحة. اقرأ سطرًا سطرًا بالميكروفون.</p>
  <div class="acts-grid">${TEXTS.map(x=>{const p=st.text&&st.text[x.id];return `<button class="act" data-go="#text-${x.id}"><b>${x.t}</b><span>${x.lines.length} أسطر · ${x.pg}</span>${p?`<small class="note">${p.done?'أتممتها':'وصلت إلى السطر '+AR(p.line+1)}</small>`:''}</button>`}).join('')}</div>`}
 function textView(id){const X=TEXTS.find(x=>x.id===id);if(!X)return textList();st.text=st.text||{};const p=st.text[id]||{line:0,read:{}};
  TX={X,line:p.line>=X.lines.length?0:p.line,read:p.done?{}:(p.read||{}),ls:p.ls||{},tries:0};textRender()}
-function textSave(done){st.text[TX.X.id]={line:TX.line,read:TX.read,ls:TX.ls,done:!!done};save()}
+function textSave(done){const was=st.text[TX.X.id]&&st.text[TX.X.id].done;st.text[TX.X.id]={line:TX.line,read:TX.read,ls:TX.ls,done:!!done||(!!was&&TX.line>=TX.X.lines.length)};save();if(done)textDoneCheck()}
 function textRender(bad){const X=TX.X;
- app.innerHTML=`<div class="top"><button class="back" data-go="#text">→ النصوص</button><span class="tag">${X.t} · ${X.pg}</span></div>
+ app.innerHTML=`<div class="top"><button class="back" data-go="${(()=>{const S=ST.find(x=>x.kind==='text'&&x.texts.includes(X.id));return S?'#st-'+S.id:'#text'})()}">→ رجوع</button><span class="tag">${X.t} · ${X.pg}</span></div>
  <div class="card tpage">${X.lines.map((ln,li)=>`<p class="tline${li===TX.line?' cur':''}" data-tl="${li}">${ln.split(' ').map((w,wi)=>{const k=li+'-'+wi;const b=li===TX.line&&bad&&bad.find(x=>x.w===wi);
    return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}<span class="lstar${TX.ls[li]?'':' no'}">${'★'.repeat(TX.ls[li]||0)}${'☆'.repeat(3-(TX.ls[li]||0))}</span></p>`).join('')}</div>
- <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>`}
+ <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>${(()=>{const S=ST.find(x=>x.kind==='text'&&x.texts.includes(X.id));return S?`<button class="pill sm" data-go="#st-${S.id}">رجوع إلى المحطة</button>`:''})()}<button class="pill sm" data-go="#map">الخريطة</button>`}
  <p class="note" id="liveHeard"></p></div>`;
  const c=$('.tline.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
 function textNext(){stopSpeech();TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
