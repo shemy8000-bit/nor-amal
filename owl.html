@@ -84,7 +84,11 @@ function say(t){bub.textContent=t;const r=owl.getBoundingClientRect();bub.style.
  if(document.getElementById('voice').checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[!،.؟]/g,' '));u.lang='ar-SA';u.rate=.95;u.pitch=1.4;speechSynthesis.speak(u)}}
 function fly(x,y,then){owl.className='flap';frame('open');const flip=x<pos.x;img.style.scale=flip?'-1 1':'1 1';place(x,y);setTimeout(()=>{img.style.scale='1 1';owl.className='idle';then&&then()},1150)}
 function home(){fly(16,innerHeight-W()*1.25,()=>{frame('wave');say('أهلًا! هيا نقرأ معًا.')})}
-function nearTile(){const t=cur||document.querySelector('.tile');const r=t.getBoundingClientRect();let x=r.left-W()*0.75;if(x<4)x=r.right-W()*0.2;return{x,y:r.top-W()*0.55}}
+function nearTile(){const t=cur||document.querySelector('.tile');const r=t.getBoundingClientRect();const w=W(),h=w*1.15;
+ if(r.left-w-6>=4)return{x:r.left-w-6,y:r.top+r.height/2-h/2};
+ if(r.right+6+w<=innerWidth-4)return{x:r.right+6,y:r.top+r.height/2-h/2};
+ /* no room beside the word: stand above it, never over it */
+ return{x:Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2)),y:Math.max(4,r.top-h-6)}}
 function sparks(){const r=owl.getBoundingClientRect();for(let i=0;i<9;i++){const s=document.createElement('span');s.className='spark';s.textContent=['⭐','✨','🌟'][i%3];s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/3)+'px';s.style.setProperty('--dx',(Math.cos(i/9*6.28)*90)+'px');s.style.setProperty('--dy',(Math.sin(i/9*6.28)*90-30)+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),1150)}}
 const L={ok:['أحسنت! مدَدتَ الألف جيدًا.','رائع يا بطل!','قراءة جميلة!'],ok2:['جيد! هكذا أفضل.','أحسنت، تحسّنت قراءتك.'],bad:['اقتربت! جرّب مرة أخرى.','انظر إلى الألف، ومُدَّ صوتك.','لا بأس، أنت تقدر!'],listen:['أنا أسمعك… اقرأ الآن.'],done:['أنهيت النشاط! أنا فخورة بك.']};
 const pick=a=>a[Math.random()*a.length|0];
