@@ -167,6 +167,9 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 110px;col
 .num.hard,.bsum .hard,.hardw{background:#efe4ff;border-color:#8b5cf6;color:#6d28d9}
 .gstar{margin-inline-start:auto;font-weight:800;color:#b07d00;background:#fff4cc;border-radius:999px;padding:4px 12px}
 .gstar.pop{animation:gpop .5s}
+.gstar+.gpts{margin-inline-start:6px}.gpts{background:#efe4ff;color:#5b2a9e}
+.ptsbar{display:inline-flex;gap:8px;align-items:center;font-weight:800;color:#5b2a9e;background:#efe4ff;border-radius:999px;padding:6px 16px;margin-top:12px}
+.lstar{font-size:.55em;color:#e0a100;margin-inline-start:10px;white-space:nowrap;vertical-align:middle}.lstar.no{color:#d8d0e4}
 @keyframes gpop{50%{transform:scale(1.35)}}
 .starpop{position:fixed;top:38%;left:50%;transform:translateX(-50%);font-size:46px;color:#f5b301;text-shadow:0 2px 8px rgba(0,0,0,.15);pointer-events:none;z-index:99;animation:spop 1.1s ease-out forwards}
 .starpop.eff{color:#8b5cf6}
@@ -287,7 +290,7 @@ const ST=[
 const SEC_POOL={fat:{w:[...W.p8,...W.p9,...W.p10,...W.p11],s:W.p12,h:[F]},kas:{w:[...W.p14,...W.p15,...W.p16],s:W.p17,h:[F,K]},dam:{w:[...W.p19,...W.p20,...W.p21],s:W.p22.slice(0,12),h:[F,K,D]},rev:{w:[...W.p11,...W.p16,...W.p21],s:[...W.p22,...W.umar,...W.karam],h:[F,K,D]}};
 /* ---------- storage ---------- */
 let st={};try{st=JSON.parse(localStorage.getItem('noor2')||'{}')}catch(e){}
-st.done=st.done||{};st.stars=st.stars||{};st.acts=st.acts||{};st.err=st.err||{};st.ok=st.ok||{};st.best=st.best||{};st.streak=st.streak||0;st.hard=st.hard||{};
+st.done=st.done||{};st.stars=st.stars||{};st.acts=st.acts||{};st.err=st.err||{};st.ok=st.ok||{};st.best=st.best||{};st.streak=st.streak||0;st.hard=st.hard||{};st.pts=st.pts||{};
 const save=()=>{try{localStorage.setItem('noor2',JSON.stringify(st))}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let parent=false;try{parent=sessionStorage.getItem('noorP')==='1'}catch(e){}
@@ -425,7 +428,7 @@ function mapView(){
  const daily=st.lastDay!==today();
  app.innerHTML=`<section class="hero"><div><span class="tag">الوحدة الأولى من نور البيان</span><h1>الحركات: الفتحة والكسرة والضمة</h1>
  <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع. تُفتح كل محطة بعد إتمام التي قبلها.</p>
- <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button></div></div>
+ <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button><span class="ptsbar gpts">🏆 ${AR(unitPts())}</span><small class="note" style="align-self:center">نقاط الوحدة الأولى (النجمة بـ ٢٠ نقطة)</small></div></div>
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
  ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
  <span class="dot">${st.done[s.id]?'✓<br>':''}${s.stage}</span><span class="info"><b>${s.t}</b><small>صفحات الكتاب ${s.pg}${unlocked(i)?'':' · مقفلة'}</small>${stationStars(s.id)}${hardOf(s.id).length?`<span class="hardtag">${AR(hardOf(s.id).length)} تحتاج إعادة</span>`:''}</span></button>`).join('')}</div>`).join('')}
@@ -477,13 +480,15 @@ let G=null;
 /* stars: 3 = first try, 2 = after one try, 1 = after more; a word the child could not pass gets 1 purple "effort" star
    and must be read again before the next lesson opens */
 const starsFor=tries=>tries===0?3:tries===1?2:1;
-function popStars(n,effort){const d=document.createElement('div');d.className='starpop'+(effort?' eff':'');d.innerHTML='★'.repeat(n)+(effort?'<small>نجمة المحاولة</small>':'');document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
+const PTS=20,UNIT='u1';const unitPts=()=>st.pts[UNIT]||0;
+function addPts(n){st.pts[UNIT]=unitPts()+n*PTS;save();$$('.gpts').forEach(e=>{e.textContent='🏆 '+AR(unitPts());e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')})}
+function popStars(n,effort){addPts(n);const d=document.createElement('div');d.className='starpop'+(effort?' eff':'');d.innerHTML='★'.repeat(n)+(effort?'<small>نجمة المحاولة +'+AR(n*PTS)+'</small>':'<small>+'+AR(n*PTS)+' نقطة</small>');document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
 function win(n){if(!G)return;G.stars=(G.stars||0)+n;const e=$('#gstars');if(e){e.textContent='★ '+AR(G.stars);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}popStars(n)}
 function addHard(id,w){if(!id||!w)return;const a=st.hard[id]=st.hard[id]||[];if(!a.includes(w))a.push(w);save()}
 function hard(w){if(!G)return;G.fail=G.fail||[];if(!G.fail.includes(w))G.fail.push(w);G.stars=(G.stars||0)+1;const e=$('#gstars');if(e)e.textContent='★ '+AR(G.stars);popStars(1,true);addHard(G.hs,w)}
 function clearHard(id,w){if(!st.hard[id])return;st.hard[id]=st.hard[id].filter(x=>x!==w);if(!st.hard[id].length)delete st.hard[id];save()}
 function hardBox(id){const a=hardOf(id);if(!a.length)return'';return `<div class="card hardbox" style="margin:18px 0"><h2>كلمات تحتاج إعادة</h2><p>لم تتجاوز هذه الكلمات بعد، وأخذت عليها نجمة المحاولة. اقرأها مرة أخرى لتفتح الدرس التالي.</p><div class="row" style="margin-top:10px">${a.map(w=>`<button class="pill ghost ar hardw" data-hard="${esc(w)}" data-hst="${id}">${esc(w)}</button>`).join('')}</div></div>`}
-function gameShell(title,inner,prog){return `<div class="top"><button class="back" data-go="${G.back}">→ رجوع</button><span class="tag">${title}</span><span class="gstar" id="gstars">★ ${AR(G.stars||0)}</span></div><div class="game">${prog!=null?`<div class="ghead"><div class="bar"><i style="width:${prog}%"></i></div></div>`:''}${inner}</div>`}
+function gameShell(title,inner,prog){return `<div class="top"><button class="back" data-go="${G.back}">→ رجوع</button><span class="tag">${title}</span><span class="gstar" id="gstars">★ ${AR(G.stars||0)}</span><span class="gstar gpts" title="نقاط الوحدة">🏆 ${AR(unitPts())}</span></div><div class="game">${prog!=null?`<div class="ghead"><div class="bar"><i style="width:${prog}%"></i></div></div>`:''}${inner}</div>`}
 function finishGame(score){/* score 0..1 */const s=score>=.9?3:score>=.6?2:score>0?1:0;
  if(G.st){if(G.kind==='test'){st.best[G.st]=Math.max(st.best[G.st]||0,Math.round(score*100));if(score>=.8){st.done[G.st]=1;st.stars[G.st]=s}}
   else{st.acts[G.st]=st.acts[G.st]||{};st.acts[G.st][G.kind]=Math.max(st.acts[G.st][G.kind]||0,s);const n=Object.keys(st.acts[G.st]).length;if(n>=3){st.done[G.st]=1;st.stars[G.st]=Math.round(Object.values(st.acts[G.st]).reduce((a,b)=>a+b,0)/n)}}}
@@ -657,19 +662,19 @@ function textList(){app.innerHTML=`<div class="top"><button class="back" data-go
  <p class="lead">نص كامل يظهر باهتًا، وكلما قرأت كلمة صحيحة ظهرت واضحة. اقرأ سطرًا سطرًا بالميكروفون.</p>
  <div class="acts-grid">${TEXTS.map(x=>{const p=st.text&&st.text[x.id];return `<button class="act" data-go="#text-${x.id}"><b>${x.t}</b><span>${x.lines.length} أسطر · ${x.pg}</span>${p?`<small class="note">${p.done?'أتممتها':'وصلت إلى السطر '+AR(p.line+1)}</small>`:''}</button>`}).join('')}</div>`}
 function textView(id){const X=TEXTS.find(x=>x.id===id);if(!X)return textList();st.text=st.text||{};const p=st.text[id]||{line:0,read:{}};
- TX={X,line:p.line>=X.lines.length?0:p.line,read:p.done?{}:(p.read||{}),tries:0};textRender()}
-function textSave(done){st.text[TX.X.id]={line:TX.line,read:TX.read,done:!!done};save()}
+ TX={X,line:p.line>=X.lines.length?0:p.line,read:p.done?{}:(p.read||{}),ls:p.ls||{},tries:0};textRender()}
+function textSave(done){st.text[TX.X.id]={line:TX.line,read:TX.read,ls:TX.ls,done:!!done};save()}
 function textRender(bad){const X=TX.X;
  app.innerHTML=`<div class="top"><button class="back" data-go="#text">→ النصوص</button><span class="tag">${X.t} · ${X.pg}</span></div>
  <div class="card tpage">${X.lines.map((ln,li)=>`<p class="tline${li===TX.line?' cur':''}" data-tl="${li}">${ln.split(' ').map((w,wi)=>{const k=li+'-'+wi;const b=li===TX.line&&bad&&bad.find(x=>x.w===wi);
-   return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}</p>`).join('')}</div>
+   return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}<span class="lstar${TX.ls[li]?'':' no'}">${'★'.repeat(TX.ls[li]||0)}${'☆'.repeat(3-(TX.ls[li]||0))}</span></p>`).join('')}</div>
  <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>`}
  <p class="note" id="liveHeard"></p></div>`;
  const c=$('.tline.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
 function textNext(){stopSpeech();TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
 function textResult(r){const ln=TX.X.lines[TX.line];const words=ln.split(' ');const badW=new Set((r.bad||[]).map(b=>b.w));
  words.forEach((w,wi)=>{if(r.ok||!badW.has(wi))TX.read[TX.line+'-'+wi]=1});
- if(r.ok||words.every((w,wi)=>TX.read[TX.line+'-'+wi])){textSave();setTimeout(textNext,700);textRender();$('#liveHeard').textContent=praise();return}
+ if(r.ok||words.every((w,wi)=>TX.read[TX.line+'-'+wi])){const sN=starsFor(TX.tries),old=TX.ls[TX.line]||0;if(sN>old){TX.ls[TX.line]=sN;popStars(sN-old)}textSave();setTimeout(textNext,700);textRender();$('#liveHeard').textContent=praise();return}
  TX.tries++;textSave();textRender(r.bad);const l=$('#liveHeard');
  if(TX.tries<3)l.textContent='حاول مرة أخرى. الكلمات الباهتة لم تظهر بعد، والحرف الملوّن يحتاج انتباهًا.';
  else if(TX.tries===3){const b=r.bad[0];const w=words[b.w];logErr(w);l.textContent=(r.hint||'انتبه للكلمة الملوّنة')+'. اسمعها ثم أعد السطر.';quickHelp(w,[{w:0,l:b.l}])}
@@ -688,9 +693,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.finish){if(hardOf(d.finish).length){const b=$('#hardSlot');if(b){b.innerHTML=hardBox(d.finish);b.scrollIntoView({behavior:'smooth',block:'center'})}return}st.done[d.finish]=1;st.stars[d.finish]=st.stars[d.finish]??2;save();const i=ST.findIndex(s=>s.id===d.finish);/* end-of-lesson comprehension */
   if(ST[i].stage==='اقرأ'){startGame('comp',d.finish);G.back='#map';G.title='افهم ما تقرأ (نهاية الدرس)';G.st=null;G.hs=d.finish;return}
   go(ST[i+1]?'#st-'+ST[i+1].id:'#map');return}
- if(d.read){const tile=t;const sid=curSt();openDock(d.read,{full:!!d.full,onDone:sc=>{if(sc>0){tile.classList.add('ok');tile.classList.remove('hardw');clearHard(sid,d.read)}else{tile.classList.add('hardw');addHard(sid,d.read);popStars(1,true)}}});return}
+ if(d.read){const tile=t;const sid=curSt();openDock(d.read,{full:!!d.full,onDone:sc=>{if(sc>0){tile.classList.add('ok');tile.classList.remove('hardw');clearHard(sid,d.read);popStars(sc)}else{tile.classList.add('hardw');addHard(sid,d.read);popStars(1,true)}}});return}
  if(d.spell){const boxes=[...t.querySelectorAll('.boxes span')];const w=d.spell;
-  const chunk=!!d.chunk;const sid=curSt();setTimeout(()=>openDock(w,{boxes,chunk,onDone:sc=>{if(sc>0){t.classList.add('ok');t.classList.remove('hardw');clearHard(sid,w)}else{t.classList.add('hardw');addHard(sid,w);popStars(1,true)}}}),300);return}
+  const chunk=!!d.chunk;const sid=curSt();setTimeout(()=>openDock(w,{boxes,chunk,onDone:sc=>{if(sc>0){t.classList.add('ok');t.classList.remove('hardw');clearHard(sid,w);popStars(sc)}else{t.classList.add('hardw');addHard(sid,w);popStars(1,true)}}}),300);return}
  if(t.id==='dHelp'){hear();return}
  if(t.id==='dX'){$('#dock').classList.remove('open');return}
  if(t.id==='dMic'){$('#dMsg').innerHTML='<span id="liveHeard">أستمع إليك… اقرأ الآن.</span>';startMic(t,dockResult,D_.item);return}
