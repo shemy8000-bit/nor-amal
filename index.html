@@ -178,6 +178,39 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 110px;col
 .hardbox{border:2px dashed #8b5cf6;background:#f7f1ff}
 .hardbox .row button{font-size:22px}
 .st .hardtag{display:inline-block;margin-top:4px;font-size:12px;color:#6d28d9;background:#efe4ff;border-radius:999px;padding:2px 8px}
+
+/* ---------- mountain map ---------- */
+.mtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:26px 0 14px}
+.mtop .box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px 16px;box-shadow:0 6px 18px rgba(60,30,100,.06)}
+.mtop .big2{font-size:24px;font-weight:800;color:var(--pri)}
+.wbar{height:12px;border-radius:999px;background:#efe4ff;overflow:hidden;margin-top:6px}.wbar i{display:block;height:100%;background:linear-gradient(90deg,#f5b301,#ffd65a);border-radius:999px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:13px;background:#f1eef5;color:#a59cb3;filter:grayscale(1)}
+.badge.on{background:#fff4cc;color:#8a5a00;filter:none;box-shadow:0 3px 0 #f0d58a}
+.mwrap{position:relative;max-width:560px;margin:0 auto 30px;border-radius:30px;overflow:hidden;box-shadow:0 14px 40px rgba(60,30,100,.14)}
+.mwrap svg.bg{display:block;width:100%;height:auto}
+.mnode{position:absolute;transform:translate(-50%,-50%);width:15%;max-width:74px;aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;font-weight:800;font-size:clamp(13px,3.6vw,20px);color:#fff;
+ background:radial-gradient(circle at 35% 30%,#ffffff,#d9d1e6 70%);box-shadow:0 7px 0 #b9aecb,0 14px 18px rgba(40,20,80,.25);color:#9b8fb0;transition:transform .15s}
+.mnode:active{transform:translate(-50%,-46%)}
+.mnode.done{background:radial-gradient(circle at 35% 30%,#7ee0ad,#1f8a57 75%);box-shadow:0 7px 0 #166b43,0 14px 18px rgba(20,80,50,.3);color:#fff}
+.mnode.open{background:radial-gradient(circle at 35% 30%,#b18bf5,#4a1f8c 75%);box-shadow:0 7px 0 #3a166f,0 14px 22px rgba(60,20,120,.35);color:#fff}
+.mnode.cur::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:4px solid #b18bf5;animation:glow2 1.6s ease-in-out infinite}
+@keyframes glow2{50%{opacity:.25;transform:scale(1.08)}}
+.mnode .hmark{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;background:#8b5cf6;color:#fff;font-size:14px;display:grid;place-items:center;box-shadow:0 3px 0 #5b3bb0}
+.mlab{position:absolute;transform:translateY(-50%);background:rgba(255,255,255,.92);border-radius:14px;padding:4px 10px;font-size:clamp(11px,2.9vw,14px);line-height:1.4;max-width:34%;box-shadow:0 4px 10px rgba(40,20,80,.12);color:var(--ink);pointer-events:none}
+.mlab b{display:block;font-size:1em}.mlab small{color:var(--mute);font-size:.85em}.mlab .stars{font-size:.9em;color:#e0a100}
+.mlab .pm{display:block;color:#6d28d9;font-size:.85em}
+.mascot{position:absolute;transform:translate(-50%,-100%);font-size:clamp(30px,8vw,44px);pointer-events:none;animation:bob 2.4s ease-in-out infinite}
+.mbub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--pri);border-radius:14px;padding:4px 12px;font-size:clamp(12px,3vw,15px);font-weight:700;white-space:nowrap;box-shadow:0 6px 14px rgba(40,20,80,.18);pointer-events:none}
+@keyframes bob{50%{margin-top:-6px}}
+.chest{position:absolute;transform:translate(-50%,-50%);border:0;background:none;font-size:clamp(34px,9vw,52px);cursor:pointer;filter:drop-shadow(0 8px 8px rgba(60,30,0,.3))}
+.chest.lock{filter:grayscale(.7) drop-shadow(0 8px 8px rgba(0,0,0,.2));opacity:.85}
+.msec{position:absolute;inset-inline-start:10px;transform:translateY(-50%);background:rgba(91,42,158,.88);color:#fff;border-radius:999px;padding:3px 12px;font-size:clamp(11px,3vw,14px);font-weight:700;pointer-events:none}
+.future{position:absolute;left:0;right:0;text-align:center;color:#6b6478;font-weight:700;font-size:clamp(12px,3.2vw,16px);pointer-events:none}
+.future span{display:inline-block;background:rgba(255,255,255,.8);border-radius:999px;padding:3px 14px}
+.cert{max-width:720px;margin:30px auto;background:#fff;border:10px double #c9a227;border-radius:20px;padding:40px 30px;text-align:center}
+.cert h1{color:var(--pri);font-size:36px}.cert .nm{font-size:34px;font-weight:800;border-bottom:2px dashed #c9a227;display:inline-block;min-width:240px;margin:10px 0}
+@media print{header,.top,.noprint{display:none!important}.cert{border-color:#c9a227;margin:0}}
 </style>
 </head>
 <body>
@@ -424,16 +457,66 @@ const app=$('#app');let curView='';
 const playIco='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>';
 function stationStars(id){const s=st.stars[id];return s==null?'':'<span class="stars">'+'★'.repeat(s)+'☆'.repeat(3-s)+'</span>'}
 function mapView(){
- const cur=ST.findIndex((s,i)=>!st.done[s.id]&&unlocked(i));const nextI=cur<0?0:cur;
+ const cur=ST.findIndex((s,i)=>!st.done[s.id]&&unlocked(i));const hi=ST.findIndex(s=>hardOf(s.id).length);const nextI=cur>=0?cur:hi>=0?hi:ST.length-1;
  const daily=st.lastDay!==today();
  app.innerHTML=`<section class="hero"><div><span class="tag">الوحدة الأولى من نور البيان</span><h1>الحركات: الفتحة والكسرة والضمة</h1>
  <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع. تُفتح كل محطة بعد إتمام التي قبلها.</p>
  <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button><span class="ptsbar gpts">🏆 ${AR(unitPts())}</span><small class="note" style="align-self:center">نقاط الوحدة الأولى (النجمة بـ ٢٠ نقطة)</small></div></div>
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
- ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
- <span class="dot">${st.done[s.id]?'✓<br>':''}${s.stage}</span><span class="info"><b>${s.t}</b><small>صفحات الكتاب ${s.pg}${unlocked(i)?'':' · مقفلة'}</small>${stationStars(s.id)}${hardOf(s.id).length?`<span class="hardtag">${AR(hardOf(s.id).length)} تحتاج إعادة</span>`:''}</span></button>`).join('')}</div>`).join('')}
- <div class="sec"><span class="big">📖</span><h2>القراءة المتصلة <small class="note">اختيارية</small></h2></div><div class="path"><button class="st open" data-go="#text"><span class="dot">نص</span><span class="info"><b>نصوص كاملة تظهر كلما قرأتها</b><small>قصتا عُمَر وكَرَم، ونصوص أخرى لاحقًا</small></span></button></div>
- <div class="sec"><span class="big" style="color:var(--mute)">بْ</span><h2 style="color:var(--mute)">الوحدة الثانية: السكون (قريبًا)</h2></div>`}
+ ${mountainHTML(nextI)}`;setTimeout(()=>{const c=$('.mnode.cur');if(c&&location.hash.slice(1)!=='map-top')c.scrollIntoView({block:'center',behavior:'smooth'})},120)}
+
+/* ---------- mountain map ---------- */
+const weekKey=()=>{const d=new Date();const j=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-'+Math.ceil(((d-j)/864e5+j.getDay()+1)/7)};
+const WEEK_GOAL=40;
+const unitDone=()=>ST.every(x=>st.done[x.id]);
+const anyHard=()=>Object.values(st.hard).some(a=>a.length);
+function badgeList(){const tx=Object.values(st.text||{}).some(x=>x.done);st.badges=st.badges||{};return[
+ ['🔥','خمسة أيام متتالية',st.streak>=5],['🎯','لوحة أرقام بلا خطأ',!!st.badges.board],['📖','أتمّ نصًّا كاملًا',tx],
+ ['💯','ألف نقطة',unitPts()>=1000],['⛰️','وصل إلى القمة',unitDone()],['🌟','بلا كلمات بنفسجية',unitDone()&&!anyHard()]]}
+function mountainHTML(nextI){const N=ST.length,GAP=118,TOP=590,H=TOP+N*GAP+90,W=400;
+ const P=ST.map((s,i)=>({x:200+118*Math.sin(i*0.95+0.4),y:H-90-i*GAP}));
+ const pct=(v,t)=>(100*v/t).toFixed(3)+'%';
+ let d=`M${P[0].x} ${P[0].y}`;for(let i=1;i<N;i++){const a=P[i-1],b=P[i];const my=(a.y+b.y)/2;d+=` C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`}
+ const lastDone=ST.reduce((m,s,i)=>st.done[s.id]?i:m,-1);let dd='';if(lastDone>=1){dd=`M${P[0].x} ${P[0].y}`;for(let i=1;i<=Math.min(lastDone+1,N-1);i++){const a=P[i-1],b=P[i];const my=(a.y+b.y)/2;dd+=` C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`}}
+ const secStart={};ST.forEach((s,i)=>{if(secStart[s.sec]==null)secStart[s.sec]=i});
+ const summitY=TOP-40;
+ const svg=`<svg class="bg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+ <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcdcff"/><stop offset=".35" stop-color="#e6f1ff"/><stop offset="1" stop-color="#fdf6ec"/></linearGradient>
+ <linearGradient id="mA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6dafb"/><stop offset="1" stop-color="#a383e2"/></linearGradient>
+ <linearGradient id="mB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79cf0"/><stop offset="1" stop-color="#6f3fc0"/></linearGradient>
+ <linearGradient id="mG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8e6bd"/><stop offset="1" stop-color="#4fb67a"/></linearGradient>
+ <filter id="msh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#3b1f6b" flood-opacity=".25"/></filter></defs>
+ <rect width="${W}" height="${H}" fill="url(#msky)"/>
+ <g opacity=".9"><path d="M-20 ${TOP-120} L60 ${TOP-210} L120 ${TOP-150} L190 ${TOP-250} L260 ${TOP-160} L330 ${TOP-230} L420 ${TOP-120} Z" fill="#d9d3e6"/></g>
+ <g fill="#fff" opacity=".95"><ellipse cx="80" cy="${TOP-170}" rx="80" ry="26"/><ellipse cx="150" cy="${TOP-185}" rx="60" ry="24"/><ellipse cx="300" cy="${TOP-200}" rx="90" ry="28"/><ellipse cx="350" cy="${TOP-175}" rx="60" ry="22"/><ellipse cx="200" cy="${TOP-140}" rx="120" ry="26"/></g>
+ <path d="M-40 ${H} L-40 ${summitY+620} C40 ${summitY+260} 130 ${summitY+50} 200 ${summitY} C270 ${summitY+50} 360 ${summitY+260} 440 ${summitY+620} L440 ${H} Z" fill="url(#mA)" filter="url(#msh)"/>
+ <path d="M200 ${summitY} C260 ${summitY+80} 300 ${summitY+400} 440 ${summitY+700} L440 ${H} L230 ${H} C250 ${H*0.6} 220 ${summitY+300} 200 ${summitY} Z" fill="url(#mB)" opacity=".5"/>
+ <path d="M200 ${summitY} C214 ${summitY+12} 232 ${summitY+30} 250 ${summitY+52} L232 ${summitY+46} L216 ${summitY+60} L200 ${summitY+48} L184 ${summitY+62} L168 ${summitY+46} L150 ${summitY+52} C168 ${summitY+30} 186 ${summitY+12} 200 ${summitY} Z" fill="#fff"/>
+ <path d="M-30 ${H-170} C80 ${H-230} 160 ${H-150} 240 ${H-190} S 380 ${H-230} 430 ${H-200} L430 ${H} L-30 ${H} Z" fill="url(#mG)"/>
+ <path d="${d}" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".8"/>
+ ${dd?`<path d="${dd}" fill="none" stroke="#f5b301" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 16"/>`:''}
+ <path d="M${P[N-1].x} ${P[N-1].y} C${P[N-1].x} ${(P[N-1].y+summitY+70)/2} 200 ${(P[N-1].y+summitY+70)/2} 200 ${summitY+70}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".7"/>
+ <text x="200" y="${summitY-6}" font-size="40" text-anchor="middle">🚩</text></svg>`;
+ const nodes=ST.map((s,i)=>{const u=unlocked(i),dn=!!st.done[s.id],cur=i===nextI&&!unitDone();const h=hardOf(s.id).length;const left=P[i].x>200;
+  const ic=dn?'✓':u?(s.sec==='rev'?'★':SECS.find(x=>x.id===s.sec).ex):'🔒';
+  const mast=st.stars[s.id]!=null?Math.round(100*st.stars[s.id]/3):null;
+  return `<button class="mnode ${dn?'done':u?'open':'lock'}${cur?' cur':''}" style="left:${pct(P[i].x,W)};top:${pct(P[i].y,H)}" ${u?`data-go="#st-${s.id}"`:'aria-disabled="true"'} aria-label="${s.t}">${ic}${h?`<span class="hmark" title="كلمات تحتاج إعادة">!</span>`:''}</button>
+  <div class="mlab" style="top:${pct(P[i].y,H)};${left?'right':'left'}:${pct(left?W-P[i].x+44:P[i].x+44,W)}"><b>${s.stage}</b><small>${s.t}</small>${st.stars[s.id]!=null?`<span class="stars">${'★'.repeat(st.stars[s.id])}${'☆'.repeat(3-st.stars[s.id])}</span>`:''}${h?`<span class="pm">${AR(h)} تحتاج إعادة</span>`:''}${parent?`<span class="pm">الإتقان: ${mast==null?'لم يبدأ':AR(mast)+'%'}${h?' · كلمات صعبة: '+AR(h):''}</span>`:''}</div>`}).join('');
+ const secs=SECS.map(sc=>{const i=secStart[sc.id];return i==null?'':`<span class="msec" style="top:${pct(P[i].y+52,H)}">${sc.t}</span>`}).join('');
+ const ci=Math.min(nextI,N-1),cp=P[ci];const mascot=unitDone()?`<span class="mascot" style="left:50%;top:${pct(summitY+40,H)}">🧒</span><span class="mbub" style="left:50%;top:${pct(summitY-40,H)}">وصلت إلى القمة!</span>`:
+  `<span class="mascot" style="left:${pct(cp.x+(cp.x>200?60:-60),W)};top:${pct(cp.y+20,H)}">🧒</span><span class="mbub" style="left:${pct(Math.max(105,Math.min(295,cp.x+(cp.x>200?40:-40))),W)};top:${pct(cp.y-46,H)}">${hardOf(ST[ci].id).length?'أعد الكلمات البنفسجية!':'هيا: '+ST[ci].stage+'!'}</span>`;
+ const open=unitDone()&&!anyHard();
+ const chest=`<button class="chest${open?'':' lock'}" style="left:50%;top:${pct(summitY+78,H)}" data-go="${open?'#cert':'#map'}" aria-label="كنز الوحدة">${open?'🎁':'🧰'}</button><span class="mbub" style="left:57%;top:${pct(summitY+78,H)};transform:translate(0,-50%);white-space:normal;max-width:40%">${open?'افتح كنز الوحدة':unitDone()?'أعد الكلمات البنفسجية ليفتح الكنز':'كنز الوحدة في القمة'}</span>`;
+ const fut=[['الوحدة الثانية: السكون',TOP-235],['الوحدة الثالثة: المدود',TOP-185],['الوحدة الرابعة: التنوين والشدة',TOP-135]].map(([t,y])=>`<div class="future" style="top:${pct(y,H)}"><span>☁️ ${t} · قريبًا</span></div>`).join('');
+ const wk=st.week&&st.week.k===weekKey()?st.week.n:0;
+ const bl=badgeList();
+ return `<div class="mtop"><div class="box"><small class="note">نقاط الوحدة الأولى</small><div class="big2 gpts">🏆 ${AR(unitPts())}</div><small class="note">كل نجمة بـ ${AR(PTS)} نقطة</small></div>
+ <div class="box"><small class="note">هدف هذا الأسبوع</small><div class="big2">★ ${AR(Math.min(wk,WEEK_GOAL))} / ${AR(WEEK_GOAL)}</div><div class="wbar"><i style="width:${Math.min(100,100*wk/WEEK_GOAL)}%"></i></div></div>
+ <div class="box"><small class="note">الأوسمة ${AR(bl.filter(b=>b[2]).length)} من ${AR(bl.length)}</small><div class="badges">${bl.map(([e,t,on])=>`<span class="badge${on?' on':''}">${e} ${t}</span>`).join('')}</div></div></div>
+ <div class="mwrap">${svg}${fut}${secs}${nodes}${mascot}${chest}</div>`}
+function certView(){if(!(unitDone()&&!anyHard()))return go('#map');const nm=st.childName||'';
+ app.innerHTML=`<div class="top noprint"><button class="back" data-go="#map">→ الخريطة</button></div><div class="cert"><div style="font-size:60px">🏆</div><h1>شهادة إتمام</h1><p>تشهد منصّة نور البيان بأن البطل</p><div class="nm" id="cName" contenteditable="true">${esc(nm)||'اكتب الاسم هنا'}</div><p>أتمّ الوحدة الأولى: <b>الحركات (الفتحة والكسرة والضمة)</b><br>وجمع ${AR(unitPts())} نقطة.</p><p class="note">${new Date().toLocaleDateString('ar')}</p></div>
+ <div class="row noprint" style="justify-content:center;margin-bottom:30px"><button class="pill" id="cPrint">اطبع الشهادة</button></div>`}
 function noteHTML(s){if(!parent)return'';const n=s.note;return `<div class="pnote"><h3>لولي الأمر: كيف تدرّس هذه المرحلة</h3><dl><dt>قبل</dt><dd>${n.b}</dd><dt>أثناء</dt><dd>${n.d}</dd><dt>بعد</dt><dd>${n.a}</dd></dl></div>`}
 function stationTop(s){return `<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">${SECS.find(x=>x.id===s.sec).t} · ${s.stage}</span><span class="tag">صفحات ${s.pg}</span></div><h1>${s.t}</h1>${noteHTML(s)}`}
 const okCls=w=>st.ok[w]?' ok':'';
@@ -481,7 +564,7 @@ let G=null;
    and must be read again before the next lesson opens */
 const starsFor=tries=>tries===0?3:tries===1?2:1;
 const PTS=20,UNIT='u1';const unitPts=()=>st.pts[UNIT]||0;
-function addPts(n){st.pts[UNIT]=unitPts()+n*PTS;save();$$('.gpts').forEach(e=>{e.textContent='🏆 '+AR(unitPts());e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')})}
+function addPts(n){st.pts[UNIT]=unitPts()+n*PTS;const wk=weekKey();if(!st.week||st.week.k!==wk)st.week={k:wk,n:0};st.week.n+=n;save();$$('.gpts').forEach(e=>{e.textContent='🏆 '+AR(unitPts());e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')})}
 function popStars(n,effort){addPts(n);const d=document.createElement('div');d.className='starpop'+(effort?' eff':'');d.innerHTML='★'.repeat(n)+(effort?'<small>نجمة المحاولة +'+AR(n*PTS)+'</small>':'<small>+'+AR(n*PTS)+' نقطة</small>');document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
 function win(n){if(!G)return;G.stars=(G.stars||0)+n;const e=$('#gstars');if(e){e.textContent='★ '+AR(G.stars);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}popStars(n)}
 function addHard(id,w){if(!id||!w)return;const a=st.hard[id]=st.hard[id]||[];if(!a.includes(w))a.push(w);save()}
@@ -489,7 +572,7 @@ function hard(w){if(!G)return;G.fail=G.fail||[];if(!G.fail.includes(w))G.fail.pu
 function clearHard(id,w){if(!st.hard[id])return;st.hard[id]=st.hard[id].filter(x=>x!==w);if(!st.hard[id].length)delete st.hard[id];save()}
 function hardBox(id){const a=hardOf(id);if(!a.length)return'';return `<div class="card hardbox" style="margin:18px 0"><h2>كلمات تحتاج إعادة</h2><p>لم تتجاوز هذه الكلمات بعد، وأخذت عليها نجمة المحاولة. اقرأها مرة أخرى لتفتح الدرس التالي.</p><div class="row" style="margin-top:10px">${a.map(w=>`<button class="pill ghost ar hardw" data-hard="${esc(w)}" data-hst="${id}">${esc(w)}</button>`).join('')}</div></div>`}
 function gameShell(title,inner,prog){return `<div class="top"><button class="back" data-go="${G.back}">→ رجوع</button><span class="tag">${title}</span><span class="gstar" id="gstars">★ ${AR(G.stars||0)}</span><span class="gstar gpts" title="نقاط الوحدة">🏆 ${AR(unitPts())}</span></div><div class="game">${prog!=null?`<div class="ghead"><div class="bar"><i style="width:${prog}%"></i></div></div>`:''}${inner}</div>`}
-function finishGame(score){/* score 0..1 */const s=score>=.9?3:score>=.6?2:score>0?1:0;
+function finishGame(score){/* score 0..1 */if(G.kind==='board'&&G.res&&G.items.every((w,i)=>G.res[i]===3)){st.badges=st.badges||{};st.badges.board=1}const s=score>=.9?3:score>=.6?2:score>0?1:0;
  if(G.st){if(G.kind==='test'){st.best[G.st]=Math.max(st.best[G.st]||0,Math.round(score*100));if(score>=.8){st.done[G.st]=1;st.stars[G.st]=s}}
   else{st.acts[G.st]=st.acts[G.st]||{};st.acts[G.st][G.kind]=Math.max(st.acts[G.st][G.kind]||0,s);const n=Object.keys(st.acts[G.st]).length;if(n>=3){st.done[G.st]=1;st.stars[G.st]=Math.round(Object.values(st.acts[G.st]).reduce((a,b)=>a+b,0)/n)}}}
  save();
@@ -648,6 +731,7 @@ let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*
 function route(){stopSpeech();const h=location.hash.slice(1)||'map';curView=h;$('#dock').classList.remove('open');
  if(h.startsWith('st-'))stationView(h.slice(3));
  else if(h==='parent')parentView();
+ else if(h==='cert')certView();
  else if(h==='text')textList();
  else if(h.startsWith('text-'))textView(h.slice(5));
  else if(h==='warmup'){startGame('warm',null);G.back='#map';G.title='تمرين بداية اليوم';G.warm=1;const s=ST.filter((x,i)=>unlocked(i)).pop();G.sec=s?s.sec:'fat';if(G.sec==='rev')G.sec='dam';const C=COMP[G.sec];G.mw=pick(C.w,3);G.pics=null;G.ss=pick(C.s,1);G.tot=4;comp()}
@@ -701,6 +785,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(t.id==='dMic'){$('#dMsg').innerHTML='<span id="liveHeard">أستمع إليك… اقرأ الآن.</span>';startMic(t,dockResult,D_.item);return}
  if(d.self){if(d.self==='1'){logOk(D_.item);$('#dMsg').innerHTML='<b style="color:var(--ok)">أحسنت!</b>';D_.onDone&&D_.onDone(starsFor(D_.tries))}else{logErr(D_.item);D_.tries++;quickHelp(D_.item);$('#dMsg').textContent='اسمع التهجي السريع ثم أعد المحاولة.';if(D_.tries>=2)D_.onDone&&D_.onDone(0)}return}
  if(d.hard){const w=d.hard,id=d.hst,btn=t;openDock(w,{onDone:sc=>{if(sc>0){clearHard(id,w);if(G&&G.fail)G.fail=G.fail.filter(x=>x!==w);btn.classList.remove('hardw');btn.classList.add('ok');btn.disabled=true;popStars(sc)}}});return}
+ if(t.id==='cPrint'){const n=$('#cName');if(n){st.childName=n.textContent.trim();save()}print();return}
  if(d.game){startGame(d.game,d.st);return}
  if(d.again){d.again&&(G.kind==='daily'?route():startGame(G.kind,G.st));return}
  /* board */
