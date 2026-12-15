@@ -265,7 +265,7 @@ const ST=[
  note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة، والنجاح من 80%.',a:'إن لم ينجح فأعد مرحلة "اقرأ" ثم الاختبار في يوم آخر.'}},
 {id:'k1',sec:'kas',stage:'تعرّف',t:'الحروف بحركة الكسر',pg:'13',blocks:[{k:'drill',h:K,h2:'الحروف بالكسر'},{k:'words',src:'p13',h:'مقاطع (ص13)'},{k:'pairs',h:K}],
  note:{b:'راجع تدريبات الفتح (ص8 إلى 12).',d:'يخفض الطفل شفتيه عند النطق بالحرف المكسور، دون إطالة الصوت حتى لا يتولد حرف مد.',a:'اقرأ المقاطع مرة ثانية بلا هجاء.'}},
-{id:'k2',sec:'kas',stage:'تهجّ',t:'كلمات بالتهجي السريع',pg:'14 و15',blocks:[{k:'spell',src:'p14',h:'الدرس الثاني (ص14)'},{k:'spell',src:'p15',h:'الدرس الثالث: حرفان معًا (ص15)',chunk:1}],
+{id:'k2',sec:'kas',stage:'تهجّ',t:'كلمات بالتهجي السريع',pg:'14 و15',blocks:[{k:'spell',src:['p14','p15'],chunkFrom:'p15',h:'الدرس الثاني والثالث (ص14 و15)'}],
  note:{b:'راجع ص6 و7 و13.',d:'يجمع بين الحرفين (زَ كِ = زَكِ) ويكررهما ثلاث مرات، ثم يقرأ الحرف الثالث، ثم الكلمة: "زَكِبَ".',a:'لا تنسَ مراجعة تدريبات الفتح ص8 إلى 12.'}},
 {id:'k3',sec:'kas',stage:'اقرأ',t:'كلمات وجمل',pg:'16 و17',blocks:[{k:'words',src:'p16',h:'الدرس الرابع (ص16)'},{k:'sent',src:'p17',h:'الدرس الخامس: جمل (ص17)'}],
  note:{b:'راجع ص6 و7 و13 يوميًا قبل الدرس الجديد.',d:'يقرأ الكلمة كاملة بلا هجاء. والهدف من الجمل التكرار حتى يعتاد قراءتها.',a:'راجع جمل الفتح (ص12).'}},
@@ -398,13 +398,13 @@ const tooSlow=(target,dur)=>dur>Math.max(2.5,syl(target)*0.55+1)*2.2;
 let D_={};
 const wordHTML=(w,bad=[])=>{const words=w.split(' ');return words.map((x,i)=>{const b=bad.find(y=>y.w===i);if(!b)return esc(x);
  const c=clusters(x);return '<b class="bad">'+c.map((y,j)=>b.l.includes(j)?'<span class="bad">'+esc(y)+'</span>':esc(y)).join('')+'</b>'}).join(' ')};
-function openDock(item,opt){D_={item,tries:0,...opt};if(opt.onDone){const f=opt.onDone,me=D_;D_.onDone=sc=>{if(me.fin)return;me.fin=1;f(sc)}}$('#dock').classList.add('open');renderDock();if(opt.autoplay!==false)hear()}
+function openDock(item,opt){D_={item,tries:0,...opt};if(opt.onDone){const f=opt.onDone,me=D_;D_.onDone=sc=>{if(me.fin)return;me.fin=1;f(sc)}}$('#dock').classList.add('open');renderDock();if(opt.autoplay===true)hear();else if(micOK(item)&&opt.mic!==false)setTimeout(()=>{if(D_&&D_.item===item&&$('#dock').classList.contains('open')&&!D_.tries)$('#dMic').click()},350)}
 const micOK=it=>!!dict&&normW(it).length>=2;
 function renderDock(bad){const it=D_.item;$('#dShow').innerHTML='<div class="wordrow">'+wordHTML(it,bad)+'</div>';
  const m=micOK(it);$('#dMic').style.display=m?'':'none';$('#dSelf').style.display=m&&D_.tries<3?'none':'';
  $('#dSelf [data-self="1"]').textContent=m?'ولي الأمر: قرأها صحيحة':'قرأتها صحيحة';$('#dSelf [data-self="0"]').textContent=m?'تحتاج تدريبًا':'أخطأت';
  if(!bad)$('#dMsg').innerHTML=m?'<span id="liveHeard" class="note">اضغط على الميكروفون واقرأ بصوتك.</span>':'<span class="note">اقرأها بصوت عالٍ، ثم اضغط زر السماعة لتتأكد.</span>'}
-function hear(){const it=D_.item;say(D_.full?fullSpell(it):it)}
+function hear(){stopSpeech();const it=D_.item;if(D_.boxes)return spellOut(it,D_.boxes,!!D_.chunk);say(D_.full?fullSpell(it):it)}
 function quickHelp(it,bad){/* repeated error: quick spelling of wrong word only (unit 1) */
  const words=it.split(' ');const w=bad&&bad.length?words[bad[0].w]:it;const seq=quickSeq(w,false).map(s=>s.t);say([...seq,it])}
 function dockResult(txt,dur){const it=D_.item,msg=$('#dMsg');
@@ -425,7 +425,7 @@ function mapView(){
  const daily=st.lastDay!==today();
  app.innerHTML=`<section class="hero"><div><span class="tag">الوحدة الأولى من نور البيان</span><h1>الحركات: الفتحة والكسرة والضمة</h1>
  <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع. تُفتح كل محطة بعد إتمام التي قبلها.</p>
- <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button></div></div>
+ <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button></div></div>
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
  ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
  <span class="dot">${st.done[s.id]?'✓<br>':''}${s.stage}</span><span class="info"><b>${s.t}</b><small>صفحات الكتاب ${s.pg}${unlocked(i)?'':' · مقفلة'}</small>${stationStars(s.id)}${hardOf(s.id).length?`<span class="hardtag">${AR(hardOf(s.id).length)} تحتاج إعادة</span>`:''}</span></button>`).join('')}</div>`).join('')}
@@ -441,8 +441,8 @@ function blockHTML(b,s,bi){
  if(b.k==='pairs'){const h=b.h||F;return `<div class="blk"><h2>الحروف المتشابهة <small>اضغط لتسمع الفرق (ص7)</small></h2><h3 style="margin-top:10px">متشابهة كتابةً</h3><div class="tiles">${PAIRS_W.map(([a,c])=>`<button class="tile" data-say="${a+h} ${c+h}"><span class="g">${a+h} - ${c+h}</span></button>`).join('')}</div><h3 style="margin-top:14px">متشابهة نطقًا</h3><div class="tiles">${PAIRS_S.map(([a,c])=>`<button class="tile" data-say="${a+h} ${c+h}"><span class="g">${a+h} - ${c+h}</span></button>`).join('')}</div></div>`}
  if(b.k==='drill')return `<div class="blk"><h2>${b.h2}</h2><div class="tiles">${[['أ'],...LET.slice(1)].map(([c])=>{const g=(c==='أ'&&b.h===K?'إ':c)+b.h;return `<button class="tile${okCls(g)}" data-read="${g}"><span class="g">${g}</span></button>`}).join('')}</div></div>`;
  if(b.k==='tri')return `<div class="blk"><h2>${b.h}</h2><div class="tiles w">${tri.map(t=>`<button class="tile" data-say="${t.join(' ')}"><span class="g">${t.join(' ')}</span></button>`).join('')}</div></div>`;
- const list=W[b.src];
- if(b.k==='spell')return `<div class="blk"><h2>${b.h} <small>اضغط على الكلمة لتسمع التهجي السريع</small></h2><div class="tiles w">${list.map(w=>`<button class="tile${okCls(w)}" data-spell="${w}" data-chunk="${b.chunk?1:''}"><span class="boxes">${(b.chunk?[clusters(w).slice(0,2).join(''),...clusters(w).slice(2)]:clusters(w)).map(c=>`<span>${c}</span>`).join('')}</span></button>`).join('')}</div></div>`;
+ const list=Array.isArray(b.src)?[...new Set(b.src.flatMap(x=>W[x]))]:W[b.src];const chk=w=>!!(b.chunk||b.chunkFrom&&W[b.chunkFrom].includes(w));
+ if(b.k==='spell')return `<div class="blk"><h2>${b.h} <small>اضغط على الكلمة لتسمع التهجي السريع</small></h2><div class="tiles w">${list.map(w=>`<button class="tile${okCls(w)}" data-spell="${w}" data-chunk="${chk(w)?1:''}"><span class="boxes">${(chk(w)?[clusters(w).slice(0,2).join(''),...clusters(w).slice(2)]:clusters(w)).map(c=>`<span>${c}</span>`).join('')}</span></button>`).join('')}</div></div>`;
  if(b.k==='words')return `<div class="blk"><h2>${b.h} <small>اقرأ الكلمة كاملة</small></h2><div class="tiles w">${list.map(w=>`<button class="tile${okCls(w)}" data-read="${w}"><span class="g">${w}</span></button>`).join('')}</div></div>`;
  return `<div class="blk"><h2>${b.h}</h2><div class="tiles s">${list.map(w=>`<button class="tile${okCls(w)}" data-read="${w}"><span class="g">${w}</span></button>`).join('')}</div></div>`}
 function stationView(id){const i=ST.findIndex(s=>s.id===id);const s=ST[i];if(!s)return mapView();
@@ -462,7 +462,7 @@ const ACTS=[
 {id:'race',t:'سباق الطلاقة',d:'اقرأ خمس جمل، وحاول أن تسبق وقتك السابق.'},
 {id:'comp',t:'افهم ما تقرأ',d:'وصّل الكلمة بصورتها، واختر صورة الجملة.'}];
 function practiceView(s){const a=st.acts[s.id]||{};const n=Object.keys(a).length;
- app.innerHTML=stationTop(s)+hardBox(s.id)+`<p class="lead">أنهِ ثلاثة أنشطة على الأقل لتفتح المحطة التالية. أنهيت ${AR(n)} من ${AR(ACTS.length)}.</p>
+ const tx=TEXTS.find(x=>x.id===s.sec);app.innerHTML=stationTop(s)+hardBox(s.id)+(tx?`<div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>📖 القراءة المتصلة (اختيارية)</b><p class="note">${tx.t}: النص كاملًا باهتًا، وتظهر كل كلمة حين تقرؤها صحيحة.</p></div><button class="pill" data-go="#text-${tx.id}">افتح النص</button></div>`:'')+`<p class="lead">أنهِ ثلاثة أنشطة على الأقل لتفتح المحطة التالية. أنهيت ${AR(n)} من ${AR(ACTS.length)}.</p>
  <div class="acts-grid">${ACTS.map(x=>`<button class="act" data-game="${x.id}" data-st="${s.id}"><b>${x.t}</b><span>${x.d}</span>${a[x.id]!=null?`<span class="stars">${'★'.repeat(a[x.id])}${'☆'.repeat(3-a[x.id])}</span>`:'<small class="note">لم تلعبه بعد</small>'}</button>`).join('')}</div>`}
 function reviewView(s){const b=st.best[s.id];
  app.innerHTML=stationTop(s)+hardBox(s.id)+`<div class="acts-grid">
@@ -501,11 +501,14 @@ const BUILD={
   'دَخَلَ وَجَلَسَ وَأَكَلَ','زَرَعَ وَحَصَدَ وَطَحَنَ','غَسَلَ وَجَلَسَ وَأَكَلَ','نَهَضَ وَرَكَعَ وَسَجَدَ',
   'زَرَعَ وَحَصَدَ وَطَحَنَ وَخَبَزَ','دَخَلَ وَجَلَسَ وَقَرَأَ وَكَتَبَ'],
  kas:['شَرِبَ وَلَعِبَ','سَمِعَ وَفَهِمَ','عَمِلَ وَتَعِبَ','فَرِحَ وَضَحِكَ','رَكِبَ وَذَهَبَ','حَفِظَ وَعَلِمَ',
+  'شَرِبَ لَبَنَكَ','أَكَلَ عِنَبَكَ','غَسَلَ يَدَكَ','كَتَبَ بِقَلَمِكَ','ذَهَبَ لِعَمَلِكَ','رَجَعَ لِبَلَدِكَ','لَعِبَ مَعَكَ','فَرِحَ بِكَ','رَكِبَ فَرَسَكَ','سَمِعَ خَبَرَكَ','قَرَأَ وَرَقَكَ','ضَحِكَ مَعَكَ',
   'رَكِبَ وَذَهَبَ وَلَعِبَ','أَكَلَ وَشَرِبَ وَحَمِدَ','سَمِعَ وَفَهِمَ وَكَتَبَ','عَمِلَ وَتَعِبَ وَرَقَدَ',
-  'أَكَلَ وَشَرِبَ وَحَمِدَ وَشَكَرَ'],
+  'رَكِبَ فَرَسَكَ وَذَهَبَ','غَسَلَ يَدَكَ فَأَكَلَ','شَرِبَ لَبَنَكَ فَشَبِعَ','سَمِعَ خَبَرَكَ فَفَرِحَ','أَخَذَ قَلَمَكَ وَكَتَبَ','لَعِبَ مَعَكَ فَتَعِبَ',
+  'ذَهَبَ لِعَمَلِكَ وَرَجَعَ','عَمِلَ عَمَلَكَ فَنَجَحَ','حَفِظَ وَرَقَكَ فَعَلِمَ','ضَحِكَ مَعَكَ وَلَعِبَ','رَجَعَ لِبَلَدِكَ فَفَرِحَ','قَطَفَ عِنَبَكَ فَأَكَلَ'],
+
  dam:['ذَهَبَ عُمَرُ','سَمِعَ عُمَرُ','غَسَلَ عُمَرُ يَدَهُ','حَمَلَ عُمَرُ قَلَمَهُ','رَكِبَ عُمَرُ فَرَسَهُ','شَرِبَ عُمَرُ لَبَنَهُ',
   'رَكِبَ عُمَرُ فَرَسَهُ وَذَهَبَ','غَسَلَ عُمَرُ يَدَهُ وَأَكَلَ','حَمَلَ عُمَرُ قَلَمَهُ وَكَتَبَ','فَتَحَ عُمَرُ كُتُبَهُ وَقَرَأَ']};
-const buildPool=sec=>sec==='fat'?BUILD.fat:sec==='kas'?[...BUILD.kas,...BUILD.fat.slice(6)]:[...BUILD.dam,...BUILD.kas.slice(6),...BUILD.fat.slice(10)];
+const buildPool=sec=>sec==='fat'?BUILD.fat:sec==='kas'?[...BUILD.kas,...BUILD.fat.slice(6,10)]:[...BUILD.dam,...BUILD.kas.slice(6),...BUILD.fat.slice(10)];
 const pool=sec=>SEC_POOL[sec];
 function startGame(kind,stId){const s=ST.find(x=>x.id===stId);const sec=s?s.sec:'rev';const P=pool(sec);
  G={kind,st:stId,hs:stId,stars:0,fail:[],sec,back:stId?'#st-'+stId:'#map',miss:[],title:(ACTS.find(a=>a.id===kind)||{t:kind==='test'?'اختبار المرحلة':kind==='daily'?'تحدي القاعدة اليومي':'تمرين اليوم'}).t};
@@ -513,7 +516,7 @@ function startGame(kind,stId){const s=ST.find(x=>x.id===stId);const sec=s?s.sec:
  if(kind==='order'){G.items=pick(P.w.filter(w=>clusters(w).length<=5),8);G.i=0;G.score=0;return order()}
  if(kind==='hunt'){G.items=pick(P.w.filter(w=>clusters(w).length<=4),8);G.i=0;G.score=0;return hunt()}
  if(kind==='scale'){const h=P.h[P.h.length-1];G.items=pick([...PAIRS_S,...PAIRS_W].filter(p=>p[0]!=='ء'&&p[1]!=='ء'),10).map(([a,b])=>{const pr=[a+h,b+h];return{pr,ans:pr[Math.random()*2|0]}});G.i=0;G.score=0;return scale()}
- if(kind==='build'){const B=buildPool(sec==='rev'?'dam':sec);const by=n=>shuf(B.filter(x=>x.split(' ').length===n));G.items=[...by(2).slice(0,2),...by(3).slice(0,2),...by(4).slice(0,1)].filter(Boolean);G.i=0;G.score=0;return buildStart()}
+ if(kind==='build'){const B=buildPool(sec==='rev'?'dam':sec);const by=n=>shuf(B.filter(x=>x.split(' ').length===n));G.items=(sec==='kas'?[...by(2).slice(0,4),...by(3).slice(0,4)]:[...by(2).slice(0,2),...by(3).slice(0,2),...by(4).slice(0,1)]).filter(Boolean);G.i=0;G.score=0;return buildStart()}
  if(kind==='race'){G.items=pick(P.s,5);G.i=0;G.t0=0;G.right=0;return race()}
  if(kind==='comp'||kind==='warm'){const C=COMP[sec==='rev'?'dam':sec];G.mw=pick(C.w,4);G.ss=pick(C.s,kind==='warm'?1:3);G.phase='m';G.score=0;G.tot=G.mw.length+G.ss.length;G.sel=null;G.done=[];return comp()}
  if(kind==='test'||kind==='daily'){G.items=buildQuiz(sec,kind);G.i=0;G.score=0;return quiz()}}
@@ -575,7 +578,7 @@ function buildRead(ok,r){const c=G.cur;const target=c.phase==='reveal'?c.words[c
 function buildPlace(i,slot){const c=G.cur;if(c.phase!=='arrange')return;const from=c.slots.indexOf(i);if(from>=0)c.slots[from]=null;
  if(slot==null){/* back to the pool */}else{if(c.slots[slot]!=null&&from>=0)c.slots[from]=c.slots[slot];c.slots[slot]=i}buildView()}
 function buildCheck(){const c=G.cur;const wrong=c.slots.map((x,j)=>x===j?-1:j).filter(j=>j>=0);
- if(!wrong.length){c.phase='read';c.tries=0;buildView();say(c.s);return}
+ if(!wrong.length){c.phase='read';c.tries=0;buildView();return}
  c.arrTries++;c.errs++;const sl=$$('[data-slot]');wrong.forEach(j=>sl[j].classList.add('bad'));
  if(c.arrTries>=3){fb(false,'هذا هو الترتيب الصحيح','اسمع الجملة، ثم اقرأها.');c.slots=c.words.map((w,i)=>i);setTimeout(()=>{c.phase='read';c.tries=0;buildView();say(c.s)},1800)}
  else fb(false,'حاول مرة أخرى','المربعات الحمراء فيها كلمة في غير مكانها.',false)}
@@ -645,7 +648,7 @@ function route(){stopSpeech();const h=location.hash.slice(1)||'map';curView=h;$(
 function go(h){if(location.hash===h)route();else location.hash=h}
 /* ---------- optional connected-reading page ---------- */
 /* to add a passage: {id, t, lines:[...]} ; when a recording is ready, add audio:'audio/text-<id>.mp3' */
-const TEXTS=[{id:'umar',t:'قصة عُمَر',pg:'ص23',lines:W.umar},{id:'karam',t:'قصة كَرَم',pg:'ص23',lines:W.karam}];
+const TEXTS=[{id:'fat',t:'جمل الفتحة',pg:'ص12',lines:W.p12},{id:'kas',t:'جمل الكسرة',pg:'ص17',lines:W.p17},{id:'umar',t:'قصة عُمَر',pg:'ص23',lines:W.umar},{id:'karam',t:'قصة كَرَم',pg:'ص23',lines:W.karam}];
 let TX=null;
 function textList(){app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">اختيارية</span></div><h1>القراءة المتصلة</h1>
  <p class="lead">نص كامل يظهر باهتًا، وكلما قرأت كلمة صحيحة ظهرت واضحة. اقرأ سطرًا سطرًا بالميكروفون.</p>
@@ -682,9 +685,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.finish){if(hardOf(d.finish).length){const b=$('#hardSlot');if(b){b.innerHTML=hardBox(d.finish);b.scrollIntoView({behavior:'smooth',block:'center'})}return}st.done[d.finish]=1;st.stars[d.finish]=st.stars[d.finish]??2;save();const i=ST.findIndex(s=>s.id===d.finish);/* end-of-lesson comprehension */
   if(ST[i].stage==='اقرأ'){startGame('comp',d.finish);G.back='#map';G.title='افهم ما تقرأ (نهاية الدرس)';G.st=null;G.hs=d.finish;return}
   go(ST[i+1]?'#st-'+ST[i+1].id:'#map');return}
- if(d.read){const tile=t;const sid=curSt();openDock(d.read,{full:!!d.full,onDone:sc=>{if(sc>0){tile.classList.add('ok');tile.classList.remove('hardw');clearHard(sid,d.read)}else{tile.classList.add('hardw');addHard(sid,d.read);popStars(1,true)}}});if(d.also)setTimeout(()=>say(d.also),1600);return}
- if(d.spell){const boxes=[...t.querySelectorAll('.boxes span')];const w=d.spell;spellOut(w,boxes,!!d.chunk);
-  const chunk=!!d.chunk;const sid=curSt();setTimeout(()=>openDock(w,{autoplay:false,onDone:sc=>{if(sc>0){t.classList.add('ok');t.classList.remove('hardw');clearHard(sid,w)}else{t.classList.add('hardw');addHard(sid,w);popStars(1,true)}}}),300);return}
+ if(d.read){const tile=t;const sid=curSt();openDock(d.read,{full:!!d.full,onDone:sc=>{if(sc>0){tile.classList.add('ok');tile.classList.remove('hardw');clearHard(sid,d.read)}else{tile.classList.add('hardw');addHard(sid,d.read);popStars(1,true)}}});return}
+ if(d.spell){const boxes=[...t.querySelectorAll('.boxes span')];const w=d.spell;
+  const chunk=!!d.chunk;const sid=curSt();setTimeout(()=>openDock(w,{boxes,chunk,onDone:sc=>{if(sc>0){t.classList.add('ok');t.classList.remove('hardw');clearHard(sid,w)}else{t.classList.add('hardw');addHard(sid,w);popStars(1,true)}}}),300);return}
  if(t.id==='dHelp'){hear();return}
  if(t.id==='dX'){$('#dock').classList.remove('open');return}
  if(t.id==='dMic'){$('#dMsg').innerHTML='<span id="liveHeard">أستمع إليك… اقرأ الآن.</span>';startMic(t,dockResult,D_.item);return}
@@ -699,7 +702,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.hearw){say(d.hearw);return}
  if(d.ord!=null){const c=G.cur;const o=c.sh[+d.ord];if(t.disabled)return;const slots=$$('#ordSlots span');
   if(o.x===c.c[c.pos]){c.errHere=0;slots[c.pos].textContent=o.x;slots[c.pos].classList.add('hi');t.disabled=true;t.classList.add('ok');say(c.c.slice(0,c.pos+1).join(''));c.pos++;
-   if(c.pos>=c.c.length){if(!c.err){G.score++;win(3)}else{G.miss.push(c.w);win(starsFor(Math.min(c.err,2)))}setTimeout(()=>say(c.w),700);fb(true,praise(),'اقرأ الكلمة الآن بصوتك: '+c.w)}}
+   if(c.pos>=c.c.length){if(!c.err){G.score++;win(3)}else{G.miss.push(c.w);win(starsFor(Math.min(c.err,2)))}fb(true,praise(),'اقرأ الكلمة الآن بصوتك: '+c.w)}}
   else{c.err++;c.errHere=(c.errHere||0)+1;t.classList.add('bad');setTimeout(()=>t.classList.remove('bad'),600);
    if(c.errHere>=3){say(c.c[c.pos]);const bs=$$('[data-ord]');const k=c.sh.findIndex((o,j)=>o.x===c.c[c.pos]&&!bs[j].disabled);if(bs[k]){bs[k].classList.add('hint');setTimeout(()=>bs[k].classList.remove('hint'),1500)}}}return}
  /* hunt */
