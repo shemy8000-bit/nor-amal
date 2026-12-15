@@ -278,6 +278,9 @@ const PICS=[['أ','أَقصى','🕌'],['ب','بَيت','🏠'],['ت','تَمر'
 const PAIRS_W=[['ب','ن'],['ت','ي'],['ث','ش'],['ج','خ'],['ز','ر'],['ذ','د'],['ض','ص'],['ظ','ط'],['غ','ع'],['ش','س'],['ف','ق'],['ل','ك'],['ة','ه'],['أ','ل'],['ن','ذ'],['ف','غ'],['ء','ع']];
 const PAIRS_S=[['ق','ك'],['ز','ذ'],['ث','س'],['ظ','ذ'],['ت','د'],['ض','د'],['س','ص'],['ف','ث'],['ط','ت'],['ل','ر'],['ظ','ز'],['غ','خ'],['ع','ح'],['أ','ه'],['ذ','ث'],['ه','ح']];
 const W={
+ a24p:sp('ءَ←ءَا، بَ←بَا، تَ←تَا، ثَ←ثَا، جَ←جَا، حَ←حَا، خَ←خَا، دَ←دَا، ذَ←ذَا، رَ←رَا'),
+ a24l:sp('زَا، سَا، شَا، صَا، ضَا، طَا، ظَا، عَا، غَا، فَا، قَا، كَا، لَا، مَا، نَا، هَا، وَا، يَا'),
+ a24t:sp('قَمَ←قَامَ، عَدَ←عَادَ، سَدَ←سَادَ، مَلَ←مَالَ، فَقَ←فَاقَ، نَمَ←نَامَ، جَدَ←جَادَ، كَتَبَ←كَاتِبُ، ذَهَبَ←ذَاهِبُ، بَسَطَ←بَاسِطُ، عَبَدَ←عَابِدُ←عِبَادُ، ثَبَتَ←ثَابِتُ←ثَبَاتُ، سَمِعَ←سَامِعُ←سَمَاعُ'),
 p8:sp('أَمَرَ، سَأَلَ، لَجَأَ، بَطَشَ، نَبَذَ، ثَقَبَ، تَجَرَ، كَتَبَ، ثَبَتَ، ثَرَدَ، نَشَرَ، بَعَثَ، جَلَسَ، سَجَدَ، نَسَجَ، حَبَسَ، طَحَنَ، مَسَحَ، خَضَعَ، نَخَرَ، نَسَخَ، دَفَنَ، صَدَعَ، قَعَدَ، ذَهَبَ، لَذَعَ، أَخَذَ، رَزَقَ، رَكَعَ، قَرَأَ، غَسَلَ، نَصَرَ'),
 p9:sp('وَعَظَ، حَرَثَ، أَكَلَ، ضَجَعَ، قَرَضَ، ظَهَرَ، زَحَفَ، لَزَقَ، غَمَزَ، سَكَبَ، مَسَخَ، عَبَسَ، شَرَعَ، خَشَعَ، خَمَشَ، صَدَقَ، بَصَمَ، فَحَصَ، ضَرَبَ، هَضَمَ، غَمَضَ، طَلَعَ، خَطَبَ، غَبَطَ، ظَلَمَ، نَظَرَ، لَحَظَ، عَكَفَ، سَعَلَ، قَلَعَ، غَفَرَ، ضَغَطَ'),
 p10:sp('صَعَدَ، وَلَهَ، فَطَمَ، شَغَفَ، مَضَغَ، نَفَخَ، شَفَعَ، شَرَحَ، سَقَطَ، خَلَقَ، كَسَرَ، شَكَرَ، مَلَكَ، لَطَمَ، حَلَفَ، قَفَلَ، مَلَأَ، هَمَسَ، هَجَمَ، نَشَأَ، مَنَحَ، سَكَنَ، هَتَفَ، نَهَبَ، نَدَهَ، يَنَعَ، دَيَنَ، يَفَعَ، وَعَزَ، صَنَعَ، صَمَدَ'),
@@ -308,7 +311,7 @@ dam:{w:[['أُذُن','👂'],['كُتُب','📚'],['سُفُن','⛵'],['عُ�
 COMP.fat.s=[['زَرَعَ وَحَصَدَ','🌾'],['دَخَلَ وَجَلَسَ','🪑'],['قَفَزَ فَوَقَعَ','🤸'],['غَرَسَ فَنَبَتَ','🌱'],['طَحَنَ وَنَخَلَ فَعَجَنَ','🍞']];
 COMP.rev=COMP.dam;
 /* sections and stations */
-const SECS=[{id:'fat',t:'الفتحة',ex:'بَ',h:F},{id:'kas',t:'الكسرة',ex:'بِ',h:K},{id:'dam',t:'الضمة',ex:'بُ',h:D},{id:'rev',t:'مراجعة الحركات',ex:'بَ بِ بُ',h:null}];
+const SECS=[{id:'fat',t:'الفتحة',ex:'بَ',h:F},{id:'kas',t:'الكسرة',ex:'بِ',h:K},{id:'dam',t:'الضمة',ex:'بُ',h:D},{id:'rev',t:'مراجعة الحركات',ex:'بَ بِ بُ',h:null},{id:'alif',t:'الوحدة الثانية: المدود · المد بالألف',ex:'بَا',h:F}];
 const ST=[
 {id:'f1',sec:'fat',stage:'تعرّف',t:'الحروف بحركة الفتح',pg:'2 إلى 7',spell:'full',blocks:[{k:'letters'},{k:'pics'},{k:'forms'},{k:'pairs'}],
  note:{b:'اعرض على الطفل حروف الهجاء (ص2) للتعرف فقط دون حفظ.',d:'يقرأ الطفل الحرف بالتهجي الكامل: "باءٌ فتحة بَ"، ويفتح فمه عند الفتح. ويُكرَّر الحرف ثلاث مرات حسب موقعه في الكلمة. ودرّبه على حروف التفخيم (خص ضغط قظ)، وعلى الفرق بين الحروف المتشابهة كتابةً ونطقًا، وهذا هام جدًا.',a:'راجع معه صفحتي مواضع الحروف والمتشابهات (6 و7) يوميًا.'}},
@@ -343,7 +346,9 @@ const ST=[
  note:{b:'القراءة اليومية لصفحات 6 و7 و18.',d:'تُقرأ الجمل كلمة كلمة، ثم يجمع بين كلمتين أو ثلاث. يقرأ المعلم أولًا، ثم يقرأ الطفل خلفه، ثم وحده.',a:'هذه نهاية الوحدة الأولى، وبعدها لا تهجي.'}},
 {id:'r2',sec:'rev',stage:'تدرّب',t:'أنشطة المراجعة',pg:'3 إلى 23',kind:'practice',note:{b:'اختر ثلاثة أنشطة.',d:'سباق الطلاقة هنا مهم: الهدف القراءة بلا تقطيع.',a:'سجّل وقته وقارنه بنفسه فقط.'}},
 {id:'r4',sec:'rev',stage:'النص',t:'النصوص الختامية للوحدة',pg:'22 و23',kind:'text',texts:['rev','umar','karam'],note:{b:'هذه أطول نصوص الوحدة. اقرأها مع الطفل على أيام إن احتاج.',d:'يقرأ سطرًا سطرًا، وتظهر الكلمات حين يقرؤها صحيحة.',a:'بعد إتمام النصوص الثلاثة يُفتح اختبار الوحدة.'}},
-{id:'r3',sec:'rev',stage:'راجع',t:'اختبار الوحدة الأولى',pg:'3 إلى 23',kind:'review',note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة من كل الوحدة.',a:'بعد النجاح ينتقل إلى وحدة السكون.'}}
+{id:'r3',sec:'rev',stage:'راجع',t:'اختبار الوحدة الأولى',pg:'3 إلى 23',kind:'review',note:{b:'ابدأ بتحدي القاعدة اليومي.',d:'الاختبار من 10 أسئلة من كل الوحدة.',a:'بعد النجاح ينتقل إلى وحدة السكون.'}},
+{id:'a1',sec:'alif',stage:'تعرّف',t:'المد بالألف: اقرأ ولاحظ',pg:'24',blocks:[{k:'madd',src:'a24p',h:'الحرف ثم ممدودًا بالألف'},{k:'words',src:'a24l',h:'الحروف ممدودة بالألف'}],note:{b:'اقرأ الصفحتين 7 و18 يوميًا قبل الدرس.',d:'يتهجّى الطفل هكذا: (بَ) ألف مد طبيعي (بَا). ثم يجمع بين الحرف غير الممدود والممدود ليسمع الفرق في الزمن.',a:'في كلمات التدريب يقرأ الطفل كل كلمتين بصوت واحد، مثل: قَمَ قَامَ.'}},
+{id:'a2',sec:'alif',stage:'اقرأ',t:'المد بالألف: تدريب 1',pg:'24',blocks:[{k:'madd',src:'a24t',h:'اقرأ الكلمتين بصوت واحد'}],note:{b:'اقرأ الصفحتين 7 و18 يوميًا قبل الدرس.',d:'يتهجّى الطفل هكذا: (بَ) ألف مد طبيعي (بَا). ثم يجمع بين الحرف غير الممدود والممدود ليسمع الفرق في الزمن.',a:'في كلمات التدريب يقرأ الطفل كل كلمتين بصوت واحد، مثل: قَمَ قَامَ.'}}
 ];
 const SEC_POOL={fat:{w:[...W.p8,...W.p9,...W.p10,...W.p11],s:W.p12,h:[F]},kas:{w:[...W.p14,...W.p15,...W.p16],s:W.p17,h:[F,K]},dam:{w:[...W.p19,...W.p20,...W.p21],s:W.p22.slice(0,12),h:[F,K,D]},rev:{w:[...W.p11,...W.p16,...W.p21],s:[...W.p22,...W.umar,...W.karam],h:[F,K,D]}};
 /* ---------- storage ---------- */
@@ -452,7 +457,7 @@ const VN={'َ':'فتحة','ُ':'ضمة','ِ':'كسرة'};
 function toBad(r){const by={};r.bad.forEach(b=>{(by[b.w]=by[b.w]||[]).push(b.c)});let hint='';
  if(r.different){hint=micTarget.includes(' ')?'الكلمة الملوّنة غير ما قرأت، اقرأها كما هي مكتوبة':'هذه ليست الكلمة المكتوبة، اقرأها كما هي'}
  else if(r.bad.length){const b=r.bad[0];const word=micTarget.split(/\s+/)[b.w]||'';const ch=(clusters(word)[b.c]||b.want.l)[0];
-  hint=b.letter?`انتبه لحرف «${ch}»`:`انتبه لحركة «${ch}»: هي ${VN[b.want.v]||''}${VN[b.heard.v]?'، وسمعتُها '+VN[b.heard.v]:''}`}
+  hint=b.madd?'انتبه للمدّ: مُدَّ الصوت بالألف حركتين':b.letter?`انتبه لحرف «${ch}»`:`انتبه لحركة «${ch}»: هي ${VN[b.want.v]||''}${VN[b.heard.v]?'، وسمعتُها '+VN[b.heard.v]:''}`}
  return{ok:r.ok,bad:Object.keys(by).map(w=>({w:+w,l:[...new Set(by[w])]})),hint,raw:r}}
 const tooSlow=(target,dur)=>dur>Math.max(2.5,syl(target)*0.55+1)*2.2;
 /* ---------- reading dock (used by learn tiles and number board) ---------- */
@@ -488,15 +493,15 @@ function mapView(){
  <p class="lead">سِر على الخريطة محطةً محطة. في كل حركة خمس مراحل: تعرّف، ثم تهجّ، ثم اقرأ، ثم تدرّب، ثم راجع، ثم تختمها بالنص الكامل. تُفتح كل محطة بعد إتمام التي قبلها.</p>
  <div class="row" style="margin-top:16px"><button class="pill" data-go="#st-${ST[nextI].id}">${Object.keys(st.done).length?'تابع':'ابدأ'}: ${ST[nextI].t}</button><button class="pill ghost" data-go="#text">📖 القراءة المتصلة</button><span class="ptsbar gpts">🏆 ${AR(unitPts())}</span><small class="note" style="align-self:center">نقاط الوحدة الأولى (النجمة بـ ٢٠ نقطة)</small></div></div>
  <div class="today">${daily?`<b>تمرين بداية اليوم</b><p>ثلاثة أسئلة قصيرة في فهم الكلمات، ثم تحدي القاعدة اليومي.</p><div class="row" style="margin-top:10px"><button class="pill" data-go="#warmup">ابدأ تمرين اليوم</button></div>`:`<b>أحسنت، أنهيت تمرين اليوم</b><p>أيام متتالية: ${AR(st.streak)}. عُد غدًا لتمرين جديد.</p>`}</div></section>
- ${progressStrip()} ${SECS.map(sec=>`<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
+ ${progressStrip()} ${SECS.map(sec=>`${sec.id==='alif'?chestCard():''}<div class="sec"><span class="big">${sec.ex}</span><h2>${sec.t}</h2></div><div class="path">${ST.map((s,i)=>s.sec!==sec.id?'':`<button class="st ${st.done[s.id]?'done':unlocked(i)?'open':'lock'}" ${unlocked(i)?`data-go="#st-${s.id}"`:'aria-disabled="true"'}>
  <span class="dot">${st.done[s.id]?'✓<br>':''}${s.stage}</span><span class="info"><b>${s.t}</b><small>صفحات الكتاب ${s.pg}${unlocked(i)?'':' · مقفلة'}</small>${stationStars(s.id)}${hardOf(s.id).length?`<span class="hardtag">${AR(hardOf(s.id).length)} تحتاج إعادة</span>`:''}</span></button>`).join('')}</div>`).join('')}
  <div class="sec"><span class="big">📖</span><h2>القراءة المتصلة <small class="note">اختيارية</small></h2></div><div class="path"><button class="st open" data-go="#text"><span class="dot">نص</span><span class="info"><b>نصوص كاملة تظهر كلما قرأتها</b><small>قصتا عُمَر وكَرَم، ونصوص أخرى لاحقًا</small></span></button></div>
- ${chestCard()}<div class="sec"><span class="big" style="color:var(--mute)">☁️</span><h2 style="color:var(--mute)">قريبًا: الوحدة الثانية السكون، ثم المدود، ثم التنوين والشدة</h2></div>`}
+ <div class="sec"><span class="big" style="color:var(--mute)">☁️</span><h2 style="color:var(--mute)">قريبًا: بقية دروس المدود، ثم السكون، ثم التنوين والشدة</h2></div>`}
 
 /* ---------- mountain map ---------- */
 const weekKey=()=>{const d=new Date();const j=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-'+Math.ceil(((d-j)/864e5+j.getDay()+1)/7)};
 const WEEK_GOAL=40;
-const unitDone=()=>ST.every(x=>st.done[x.id]);
+const unitDone=()=>ST.filter(x=>x.sec!=='alif').every(x=>st.done[x.id]);
 const anyHard=()=>Object.values(st.hard).some(a=>a.length);
 function badgeList(){const tx=Object.values(st.text||{}).some(x=>x.done);st.badges=st.badges||{};return[
  ['🔥','خمسة أيام متتالية',st.streak>=5],['🎯','لوحة أرقام بلا خطأ',!!st.badges.board],['📖','أتمّ نصًّا كاملًا',tx],
@@ -614,6 +619,7 @@ function blockHTML(b,s,bi){
  if(b.k==='tri')return `<div class="blk"><h2>${b.h}</h2><div class="tiles w">${tri.map(t=>`<button class="tile" data-say="${t.join(' ')}"><span class="g">${t.join(' ')}</span></button>`).join('')}</div></div>`;
  const list=Array.isArray(b.src)?[...new Set(b.src.flatMap(x=>W[x]))]:W[b.src];const chk=w=>!!(b.chunk||b.chunkFrom&&W[b.chunkFrom].includes(w));
  if(b.k==='spell')return `<div class="blk"><h2>${b.h} <small>اضغط على الكلمة لتسمع التهجي السريع</small></h2><div class="tiles w">${list.map(w=>`<button class="tile${okCls(w)}" data-spell="${w}" data-chunk="${chk(w)?1:''}"><span class="boxes">${(chk(w)?[clusters(w).slice(0,2).join(''),...clusters(w).slice(2)]:clusters(w)).map(c=>`<span>${c}</span>`).join('')}</span></button>`).join('')}</div></div>`;
+ if(b.k==='madd')return `<div class="blk"><h2>${b.h} <small>اضغط، ثم اقرأ الحرفين أو الكلمتين معًا</small></h2><div class="tiles w">${list.map(w=>{const r=w.split('←').join(' ');return `<button class="tile${okCls(r)}" data-read="${r}"><span class="g">${w.split('←').join(' ← ')}</span></button>`}).join('')}</div></div>`;
  if(b.k==='words')return `<div class="blk"><h2>${b.h} <small>اقرأ الكلمة كاملة</small></h2><div class="tiles w">${list.map(w=>`<button class="tile${okCls(w)}" data-read="${w}"><span class="g">${w}</span></button>`).join('')}</div></div>`;
  return `<div class="blk"><h2>${b.h}</h2><div class="tiles s">${list.map(w=>`<button class="tile${okCls(w)}" data-read="${w}"><span class="g">${w}</span></button>`).join('')}</div></div>`}
 function stationView(id){const i=ST.findIndex(s=>s.id===id);const s=ST[i];if(!s)return mapView();

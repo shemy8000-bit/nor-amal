@@ -63,7 +63,7 @@ function unitsOf(text){const U=[];text.trim().split(/\s+/).forEach((word,w)=>{cl
   if(/[ًٌٍ]/.test(m))U.push({l:'ن',v:'',w,c,fixed:true});
   if(m.includes('ٰ'))U.push({l:'ا',v:'',w,c,fixed:true})})});
  /* a long alif/waw/ya with no vowel after a vowelled letter is a madd: keep it as written */
- return U}
+ U.forEach((u,i)=>{if('اوي'.includes(u.l)&&!u.v&&i>0&&U[i-1].v&&U[i-1].w===u.w)u.madd=true}); return U}
 const joinU=U=>U.map(x=>x.l+x.v+(x.opt&&x.v?'?':'')).join('');
 function units(w){return unitsOf(w)}
 function sc(L,s){let v=ctc(L,s);if(s.endsWith('َ'))v=Math.max(v,ctc(L,s+'ا'));
@@ -79,11 +79,12 @@ function judge(L,text){const U=unitsOf(text);const n=U.length;
  else{for(let pass=0;pass<2;pass++)for(const i of free){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(joinU(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}}
  const heard=best.map(x=>({...x}));
  for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+LETTER_MARGIN){cur=v;heard[i].l=r}}}
+ /* madd: was the long vowel actually lengthened? */ const maddBad=new Set();U.forEach((u,i)=>{if(!u.madd)return;const t=heard.map(x=>({...x}));t[i].l='';const v=S(joinU(t)),cur=S(joinU(heard));if(v>cur+LETTER_MARGIN)maddBad.add(i)});
  const hs=S(joinU(heard)),ts=S(target);
  /* is this the same word at all? compare with the best the model can explain freely */
  let bp=0;for(let t=0;t<L.T;t++){let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bp+=m}
  const gap=(bp-hs)/Math.max(1,n);
- const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,w:u.w,c:u.c,letter:!lOk,vowel:!vOk,want:u,heard:h})});
+ const bad=[];U.forEach((u,i)=>{const h=heard[i];const lOk=h.l===u.l||(FORGIVE[u.l]||'').includes(h.l);const vOk=h.v===u.v;if(!lOk||!vOk)bad.push({i,w:u.w,c:u.c,letter:!lOk,vowel:!vOk,want:u,heard:h});else if(maddBad.has(i))bad.push({i,w:u.w,c:u.c,letter:false,vowel:true,madd:true,want:u,heard:h})});
  /* harakat are judged strictly; a letter is only called wrong when the model is very sure */
  const vowelBad=bad.some(x=>x.vowel);
  /* per word: does the heard audio fit this word at all? */
@@ -94,7 +95,7 @@ function judge(L,text){const U=unitsOf(text);const n=U.length;
     const nu=U.filter(u=>u.w===w).length;if((bs-ps)/Math.max(1,nu)>MISMATCH)diffW.add(w)}}}
  if(diffW.size&&diffW.size<(U[n-1].w+1)){const badD=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u})).filter(b=>diffW.has(b.w));return{ok:false,bad:badD,heard:joinU(heard),target,margin:hs-ts,gap,different:true,diffWords:[...diffW],greedy:greedy(L)}}
  if(gap>MISMATCH){const all=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u}));return{ok:false,bad:all,heard:'',target,margin:hs-ts,gap,different:true,greedy:greedy(L)}}
- const ok=!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-LETTER_OK);
+ const ok=!maddBad.size&&(!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-LETTER_OK));
  return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,gap,greedy:greedy(L)}}
 const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;
