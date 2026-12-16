@@ -453,7 +453,9 @@ const logErr=w=>{st.err[w]=(st.err[w]||0)+1;save()};
 const logOk=w=>{st.ok[w]=1;save()};
 const hardOf=id=>(st.hard[id]||[]);
 const curSt=()=>{const h=location.hash.slice(1);return h.startsWith('st-')?h.slice(3):null};
-const unlocked=i=>i===0||st.unlockAll&&parent||!!st.done[ST[i-1].id]&&!hardOf(ST[i-1].id).length;
+/* TEST PERIOD (Amr 12-16): every station open for everyone. Set to false at final release to lock again as before. */
+const TEST_OPEN=true;
+const unlocked=i=>TEST_OPEN||i===0||st.unlockAll&&parent||!!st.done[ST[i-1].id]&&!hardOf(ST[i-1].id).length;
 /* ---------- text tools ---------- */
 const MARK=/[ً-ْٰ]/;
 function clusters(w){const out=[];for(const ch of w){if(MARK.test(ch)&&out.length)out[out.length-1]+=ch;else out.push(ch)}return out}
