@@ -58,6 +58,11 @@ p{margin:0}
 .vsec>summary b{font-size:18px}
 .vsec .path{padding:4px 10px 12px}
 .unit .sec{margin:8px 14px}
+#micHelp{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(40,20,80,.5);padding:16px}
+#micHelp .card{max-width:420px;text-align:start;padding:20px 22px}
+#micHelp .mh-ic{font-size:46px;text-align:center}#micHelp h2{color:#b42318;margin:6px 0}#micHelp p{line-height:1.7}
+#micHelp ol{margin:8px 0 0;padding-inline-start:22px;line-height:1.9;font-weight:600}
+.miciss{background:#fde8e8!important;color:#b42318!important;cursor:pointer}
 #uwel{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(40,20,80,.45);animation:uwf .3s}
 #uwel .card{max-width:360px;text-align:center;padding:22px 20px 18px}
 #uwel img{width:170px;display:block;margin:-90px auto 4px;filter:drop-shadow(0 12px 14px rgba(40,20,80,.3))}
@@ -310,7 +315,7 @@ body{padding-bottom:clamp(160px,38vw,220px)}
 </div></div>
 <footer><div class="wrap">نسخة تجريبية للوحدة الأولى من منهج نور البيان (الحركات). الصور مؤقتة، والرسوم النهائية لاحقًا. يُحفظ التقدم على هذا الجهاز فقط.</div></footer>
 <script src="ort/ort.wasm.min.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=1797432815"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -509,37 +514,68 @@ function spellOut(w,boxes,chunk){const seq=quickSeq(w,chunk);
 const fullSpell=g=>{const c=clusters(g)[0];const n=NAME[base(c)]||'';const h=[...c].find(x=>HN[x]);return n+(h?' '+HN[h]+' ':' ')+g};
 /* ---------- mic ---------- */
 let listening=false,micCb=null,micBtn=null,micTarget='';
-let actx=null,mstream=null,mproc=null,mchunks=[],mStart=0,speechAt=0,lastLoud=0,mfloor=0.01;
+let earlyAt=-1,earlyBusy=false,mPeak=0,silentRuns=0,actx=null,mstream=null,mproc=null,mchunks=[],mStart=0,speechAt=0,lastLoud=0,mfloor=0.01;
 /* the speech model (HisnLabs Tajweed v2, in the browser): compares the child's voice with the written text, letter by letter and vowel by vowel */
 let sess=null;
 async function loadModel(){const pill=$('#mstat');try{ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;ort.env.wasm.numThreads=1;
  const r=await fetch('model/model-int8.onnx');const len=+r.headers.get('content-length')||25902589;const rd=r.body.getReader();const parts=[];let got=0;
  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;pill.textContent='المعلّم الصوتي '+AR(Math.min(99,Math.round(100*got/len)))+'٪'}
  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
- sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});dict=true;pill.textContent='المعلّم الصوتي جاهز';pill.classList.add('ready');
+ sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});dict=true;if(!pill.classList.contains('miciss')){pill.textContent='المعلّم الصوتي جاهز';pill.classList.add('ready')}
  if(curView&&(curView.startsWith('st-')||curView==='daily'))route();if($('#dock').classList.contains('open'))renderDock()}
  catch(e){pill.textContent='الميكروفون غير متاح';console.error(e)}}
 function startMic(btn,cb,target){if(!dict)return;if(listening){finishRec();return}
  stopSpeech();
  micCb=cb;micBtn=btn;micTarget=target||'';
- (async()=>{try{mstream=mstream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){cb(null);return}
+ (async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};mstream=mstream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){micHelp(e&&e.name);cb(null);return}
+  if(mstream.getAudioTracks().every(t=>t.readyState==='ended'||t.muted)){mstream=null;micHelp('Muted');cb(null);return}
   actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
-  const src=actx.createMediaStreamSource(mstream);mproc=actx.createScriptProcessor(4096,1,1);mchunks=[];speechAt=0;lastLoud=0;mStart=actx.currentTime;mfloor=0.01;
+  const src=actx.createMediaStreamSource(mstream);mproc=actx.createScriptProcessor(4096,1,1);mchunks=[];speechAt=0;lastLoud=0;mStart=actx.currentTime;mfloor=0.01;mPeak=0;
   /* Amr 12-16 (tested with children): slow, spelling readers need time; only the speed race keeps the short window */
-  const fast=btn&&btn.id==='raceMic';const long=micTarget.includes(' ');const maxT=fast?Math.min(30,4+syl(micTarget)*0.9):Math.min(60,8+syl(micTarget)*2);const pause=fast?(long?1.3:0.8):(long?2.6:2.2);const wait0=fast?6:12;
-  mproc.onaudioprocess=e=>{if(!listening)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));mchunks.push(d);let s=0;for(const v of d)s+=v*v;const rms=Math.sqrt(s/d.length);const t=actx.currentTime-mStart;
+  const fast=btn&&btn.id==='raceMic';const long=micTarget.includes(' ');const maxT=fast?Math.min(30,4+syl(micTarget)*0.9):Math.min(60,8+syl(micTarget)*2);const pause=fast?(long?1.3:0.8):(long?2.4:1.6);earlyAt=-1;earlyBusy=false;const wait0=fast?6:12;
+  mproc.onaudioprocess=e=>{if(!listening)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));mchunks.push(d);let s=0;for(const v of d)s+=v*v;const rms=Math.sqrt(s/d.length);if(rms>mPeak)mPeak=rms;const t=actx.currentTime-mStart;
    if(t<0.3){mfloor=Math.max(mfloor,rms);return}
    if(rms>Math.max(0.02,mfloor*2.5)){if(!speechAt)speechAt=t;lastLoud=t}
+   if(speechAt&&t-lastLoud>0.55&&!earlyBusy&&earlyAt!==lastLoud){earlyAt=lastLoud;earlyCheck()}
    if((speechAt&&t-lastLoud>pause)||t>maxT||(!speechAt&&t>wait0))finishRec()};
   src.connect(mproc);mproc.connect(actx.destination);listening=true;btn.classList.add('on')})()}
+/* Amr 12-16: tell the parent clearly when the mic is blocked, missing or silent, so it is not taken for a site fault */
+function micHelp(kind){if(document.getElementById('micHelp'))return;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);const inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line\//.test(navigator.userAgent);
+ const M={NotAllowedError:['الميكروفون غير مسموح للموقع','المتصفح منع الموقع من استخدام الميكروفون، لذلك لا يسمع قراءة الطفل. الموقع يعمل، ويكفي أن تسمح له:',ios?['افتح الإعدادات ← Safari ← الميكروفون، واختر «سماح» أو «اسأل».','أو اضغط «aA» بجانب العنوان ← إعدادات موقع الويب ← الميكروفون ← سماح.','ثم أعد تحميل الصفحة.']:['اضغط رمز القفل 🔒 بجانب عنوان الموقع في الأعلى.','اختر «الميكروفون» ثم «سماح».','ثم أعد تحميل الصفحة.']],
+  NotFoundError:['لا يوجد ميكروفون','لم يجد المتصفح أي ميكروفون في هذا الجهاز.',['صِل سماعة فيها ميكروفون، أو استخدم هاتفًا أو جهازًا لوحيًا.','ثم أعد تحميل الصفحة.']],
+  NotReadableError:['الميكروفون مشغول','يبدو أن تطبيقًا آخر يستخدم الميكروفون الآن (اتصال، أو تسجيل، أو اجتماع).',['أغلق التطبيق الآخر.','ثم أعد تحميل الصفحة.']],
+  NoAPI:['المتصفح لا يسمح بالميكروفون هنا',inApp?'فتحت الموقع من داخل تطبيق (مثل واتساب)، وهذه النوافذ لا تسمح بالميكروفون.':'هذا المتصفح لا يدعم الميكروفون.',[ios?'افتح الرابط في Safari.':'افتح الرابط في Chrome أو Safari.','انسخ الرابط والصقه في المتصفح.']],
+  Muted:['الميكروفون مكتوم','الميكروفون موجود، لكنه مكتوم أو موقوف من الجهاز.',['تأكد أن زر كتم الميكروفون غير مفعّل.','ثم أعد تحميل الصفحة.']],
+  Silent:['لا يصل صوت من الميكروفون','الموقع يسمع، لكن الصوت الذي يصله صامت تمامًا.',['تأكد أن الميكروفون غير مكتوم، وأنه الميكروفون الصحيح إن كانت هناك سماعة موصولة.','قرّب الجهاز من الطفل، واطلب منه القراءة بصوت واضح.','جرّب مرة أخرى، فإن تكرر فأعد تحميل الصفحة.']]};
+ const m=M[kind]||['الميكروفون لا يعمل','حدث خطأ في الوصول إلى الميكروفون.',['تأكد من السماح للموقع باستخدام الميكروفون.','ثم أعد تحميل الصفحة.']];
+ const d=document.createElement('div');d.id='micHelp';d.innerHTML=`<div class="card"><div class="mh-ic">🎙️</div><span class="tag">لولي الأمر</span><h2>${m[0]}</h2><p>${m[1]}</p><ol>${m[2].map(x=>`<li>${x}</li>`).join('')}</ol>
+ <div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button class="pill" id="mhReload">أعد تحميل الصفحة</button><button class="pill ghost" id="mhClose">إغلاق</button></div></div>`;
+ document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target.id==='mhReload')location.reload();if(e.target.id==='mhClose'||e.target===d)d.remove()});
+ const pill=$('#mstat');if(pill&&kind!=='Silent'){pill.textContent='🎙️ الميكروفون لا يعمل: اضغط هنا';pill.classList.remove('ready');pill.classList.add('miciss');pill.onclick=()=>micHelp(kind)}}
+/* check at start: if the browser already blocks the mic, tell the parent before the child tries */
+try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(p=>{const f=()=>{if(p.state==='denied')setTimeout(()=>micHelp('NotAllowedError'),1500)};f();p.onchange=f}).catch(()=>{})}catch(e){}
+if(!window.isSecureContext||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))setTimeout(()=>micHelp('NoAPI'),1500);
+/* Amr 12-16: children read slowly and stretch their vowels. Before the madd unit any lengthening is forgiven; from the madd unit on, only at word ends inside a sentence, so قَمَ and قَامَ stay different */
+function micStretch(){let sid=curSt();try{if(!sid&&typeof G!=='undefined'&&G&&G.st)sid=G.st}catch(e){}const s=ST.find(x=>x.id===sid);if(!s)return 'all';const u=unitOf(s.sec);return u&&(u.id==='u0'||u.id==='u1')?'all':'end'}
 function downTo16k(x,sr){if(sr===16000)return x;const r=sr/16000,len=Math.floor(x.length/r),y=new Float32Array(len);
  for(let i=0;i<len;i++){const c=i*r,a=Math.max(0,Math.floor(c-r/2)),b=Math.min(x.length,Math.ceil(c+r/2));let s=0;for(let j=a;j<b;j++)s+=x[j];y[i]=s/Math.max(1,b-a)}return y}
+/* Amr 12-16: show the result as soon as the child stops, without waiting out the long pause.
+   At each short silence the reading so far is checked; if it is already right, we finish at once.
+   If not, we keep listening, because a slow child may still be in the middle of the word. */
+async function earlyCheck(){if(!listening||!sess)return;earlyBusy=true;const at=lastLoud,sp=speechAt;
+ try{const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
+  const a=Math.max(0,Math.floor((sp-0.25)*sr)),b=Math.min(n,Math.floor((at+0.35)*sr));
+  const L=await Noor.run(ort,sess,downTo16k(x.subarray(a,b),sr));const r=Noor.judge(L,micTarget,{stretch:micStretch()});
+  if(listening&&r.ok&&lastLoud===at){listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}silentRuns=0;
+   if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),at-sp)}}catch(e){console.error(e)}
+ earlyBusy=false}
 async function finishRec(){if(!listening)return;listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}
- if(!speechAt){micCb('',0);return}
+ if(!speechAt){if(mPeak<0.0015){silentRuns++;if(silentRuns>=1)micHelp('Silent')}micCb('',0);return}
+ silentRuns=0;
  const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
  const a=Math.max(0,Math.floor((speechAt-0.25)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
  const lb=$('#liveHeard');if(lb)lb.textContent='أفكّر…';
- try{const L=await Noor.run(ort,sess,downTo16k(x.subarray(a,b),sr));const r=Noor.judge(L,micTarget);if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
+ try{const L=await Noor.run(ort,sess,downTo16k(x.subarray(a,b),sr));const r=Noor.judge(L,micTarget,{stretch:micStretch()});if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
 /* model result -> {ok, bad:[{w,l:[cluster indexes]}], hint} */
 const VN={'َ':'فتحة','ُ':'ضمة','ِ':'كسرة'};
 function toBad(r){const by={};r.bad.forEach(b=>{(by[b.w]=by[b.w]||[]).push(b.c)});let hint='';

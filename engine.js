@@ -64,13 +64,18 @@ function unitsOf(text){const U=[];text.trim().split(/\s+/).forEach((word,w)=>{cl
   if(m.includes('ٰ'))U.push({l:'ا',v:'',w,c,fixed:true})})});
  /* a long alif/waw/ya with no vowel after a vowelled letter is a madd: keep it as written */
  U.forEach((u,i)=>{if('اوي'.includes(u.l)&&!u.v&&i>0&&U[i-1].v&&U[i-1].w===u.w)u.madd=true}); return U}
-const joinU=U=>U.map(x=>x.l+x.v+(x.opt&&x.v?'?':'')).join('');
+/* a slow reader stretches vowels (رَ… becomes رَاا); a stretched short vowel is not a mistake. STR = optional lengthening tokens */
+const STR={'َ':'ا','ِ':'ي','ُ':'و'};
+const joinU=U=>U.map(x=>x.l+x.v+(x.opt&&x.v?'?':'')+(x.str&&x.v?STR[x.v]+'?'+STR[x.v]+'?':'')).join('');
 function units(w){return unitsOf(w)}
 function sc(L,s){let v=ctc(L,s);if(s.endsWith('َ'))v=Math.max(v,ctc(L,s+'ا'));
  const last=s.slice(-1);if(V.includes(last))v=Math.max(v,ctc(L,s.slice(0,-1))-1.5);return v}
-function judge(L,text){const U=unitsOf(text);const n=U.length;
+function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length;
  /* in a sentence, the last vowel of each word (except the last word) may be dropped when the reader pauses; it is not judged */
  const lastW=U.length?U[U.length-1].w:0;U.forEach((u,i)=>{if(u.w<lastW&&(i===n-1||U[i+1].w!==u.w)&&u.v){u.opt=true;u.fixed=true}});
+ /* stretch: 'all' = any short vowel may be lengthened (unit 1, no madd taught yet); 'end' = only at the end of a word that is followed by another word (pauses); 'none' = strict (madd pairs) */
+ const mode=opts.stretch||'end';U.forEach((u,i)=>{if(!u.v||u.madd)return;const wordEnd=i===n-1||U[i+1].w!==u.w;const nextMadd=i<n-1&&U[i+1].madd;if(nextMadd)return;
+  if(mode==='all'||(mode==='end'&&wordEnd&&u.w<lastW))u.str=true});
  const target=joinU(U);
  const cache=new Map();const S=s=>{if(!cache.has(s))cache.set(s,sc(L,s));return cache.get(s)};
  const free=U.map((u,i)=>u.fixed?-1:i).filter(i=>i>=0);
@@ -89,7 +94,7 @@ function judge(L,text){const U=unitsOf(text);const n=U.length;
  const vowelBad=bad.some(x=>x.vowel);
  /* per word: does the heard audio fit this word at all? */
  const diffW=new Set();if(U.length&&U[n-1].w>0){const hseq=joinU(heard);const path=viterbi(L,hseq);
-  if(path){const tokU=[];heard.forEach((u,i)=>{tokU.push(i);if(u.v)tokU.push(i)});const nW=U[n-1].w+1;
+  if(path){const tokU=[];heard.forEach((u,i)=>{tokU.push(i);if(u.v)tokU.push(i);if(u.str&&u.v){tokU.push(i);tokU.push(i)}});const nW=U[n-1].w+1;
    for(let w=0;w<nW;w++){let t0=-1,t1=-1;for(let t=0;t<L.T;t++){const k=path[t];if(k>=0&&U[tokU[k]].w===w){if(t0<0)t0=t;t1=t}}if(t0<0){diffW.add(w);continue}
     let ps=0,bs=0;for(let t=t0;t<=t1;t++){const k=path[t];const id=k>=0?PH.indexOf(hseq.replace(/\?/g,'')[k])+1:0;ps+=L.lp[t*L.C+id];let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bs+=m}
     const nu=U.filter(u=>u.w===w).length;if((bs-ps)/Math.max(1,nu)>MISMATCH)diffW.add(w)}}}
