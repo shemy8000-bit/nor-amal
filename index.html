@@ -213,9 +213,19 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 110px;col
 @media print{header,.top,.noprint{display:none!important}.cert{border-color:#c9a227;margin:0}}
 
 /* ---------- buddy ---------- */
-#buddy{position:fixed;bottom:14px;left:14px;direction:ltr;z-index:60;display:flex;align-items:flex-end;gap:8px;pointer-events:none;transition:bottom .25s}
-#buddy .face{width:clamp(92px,22vw,138px);height:auto;filter:drop-shadow(0 10px 12px rgba(40,20,80,.25));animation:bbob 2.6s ease-in-out infinite;pointer-events:auto;cursor:pointer}
+#buddy{position:fixed;bottom:8px;left:6px;direction:ltr;z-index:60;display:flex;align-items:flex-end;gap:8px;pointer-events:none;transition:bottom .25s}
+#buddy .face{width:clamp(78px,20vw,138px);height:auto;filter:drop-shadow(0 10px 12px rgba(40,20,80,.25));animation:bbob 2.6s ease-in-out infinite;pointer-events:auto;cursor:pointer}
 #buddy .face svg{width:100%;height:auto;display:block}
+#buddy .face img{width:100%;height:auto;display:block;-webkit-user-drag:none;user-select:none}
+#buddy.fly .face{animation:bfly .9s ease}
+#buddy .face{transition:transform .25s,opacity .25s}
+#buddy.peek .face{transform:translate(-55%,40%) scale(.8);opacity:.55}
+#buddy.peek .bub{opacity:0}
+body{padding-bottom:clamp(110px,26vw,150px)}
+@keyframes bfly{0%{transform:translate(-60px,40px) scale(.7);opacity:0}60%{transform:translate(6px,-14px)}100%{transform:none;opacity:1}}
+#buddy.sleep .face{animation:none;filter:drop-shadow(0 10px 12px rgba(40,20,80,.25)) saturate(.75)}
+.zzz{position:fixed;z-index:61;font-weight:800;color:#7c6aa8;pointer-events:none;animation:zz 2s ease-out forwards}
+@keyframes zz{to{transform:translate(18px,-50px) scale(1.6);opacity:0}}
 #buddy.jump .face{animation:bjump .7s ease}
 @keyframes bbob{50%{transform:translateY(-5px)}}
 @keyframes bjump{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
@@ -587,23 +597,54 @@ function buddySVG(g,mood){const skin='#f6c9a2',shirt=g==='g'?'#ec6f9f':'#4a8fe0'
  <circle cx="39" cy="75" r="6" fill="#ff9aa2" opacity=".55"/><circle cx="81" cy="75" r="6" fill="#ff9aa2" opacity=".55"/>
  ${eyes}${mouth}</svg>`}
 const SAY={
- hello:()=>[`أهلًا يا ${KID().name||(isG()?'بطلة':'بطل')}! هيا نقرأ.`,'مستعدّ'+(isG()?'ة':'')+'؟ لنبدأ رحلتنا!'],
+ hello:()=>[KID().name?`أهلًا يا ${KID().name}! هيا نقرأ.`:'أهلًا! أنا بومة القراءة، هيا نقرأ.','مستعدّ'+(isG()?'ة':'')+'؟ لنبدأ رحلتنا!'],
  lesson:()=>['هيا نقرأ معًا!','اضغط على الكلمة، وأنا أسمعك.'],
  listen:()=>['أنا أسمعك… اقرأ'+(isG()?'ي':'')+' الآن.'],
  ok:()=>['أحسنت!',`رائع يا ${isG()?'بطلة':'بطل'}!`,'قراءة جميلة!','ممتاز، استمرّ'+(isG()?'ي':'')+'!'],
  try:()=>['حاول'+(isG()?'ي':'')+' مرة أخرى، '+(isG()?'أنتِ تقدرين':'أنت تقدر')+'!','انظر'+(isG()?'ي':'')+' إلى الحرف الملوّن.','اقتربت! مرة أخرى.'],
  help:()=>['لنسمعها معًا مقطعًا مقطعًا.'],
  effort:()=>['لا بأس، سنعود إليها ونتجاوزها معًا.'],
- done:()=>['أنهيت النشاط! أنا فخور'+(isG()?'ة':'')+' بك.']};
-let buddyT=0;const BUDDY_ON=false;
-function buddy(mood,key){const b=$('#buddy');if(!BUDDY_ON||!b||!st.kid)return;const f=b.querySelector('.face');f.innerHTML=buddySVG(KID().g,mood);
+ done:()=>['أنهيت النشاط! أنا فخورة بك.','رائع! أنهيت النشاط كله.'],
+ wake:()=>['استيقظت! هيا نكمل القراءة.','أهلًا من جديد! أين وصلنا؟'],
+ poke:()=>['هل تعرف؟ البومة ترى في الظلام!','أنا بومة القراءة، أحب الكلمات!','هوو هوو! هيا نقرأ.','اضغط على كلمة، وأنا أسمعك.']};
+let buddyT=0;const BUDDY_ON=true;
+/* Owl companion (Amr's final images in owl2/). Moods from the site map to owl poses. */
+const OWLF={happy:'stand',joy:'party',wink:'thumb',think:'think',oops:'sad',listen:'stand'};
+['stand','talk','party','party2','think','thumb','sad','fly1','fly2','fly3'].forEach(n=>{const i=new Image();i.src='owl2/'+n+'.webp'});
+let owlF='stand',owlTalkT=0,owlFlapT=0,owlIdleT=0,owlAsleep=false;
+const owlImg=()=>{const f=$('#buddy .face');if(!f)return null;let i=f.querySelector('img');if(!i){f.innerHTML='<img alt="البومة" src="owl2/stand.webp">';i=f.querySelector('img')}return i};
+function owlFrame(n){clearInterval(owlTalkT);owlF=n;const i=owlImg();if(i)i.src='owl2/'+n+'.webp'}
+function owlTalk(ms){const pair=owlF==='stand'||owlF==='talk'?['stand','talk']:owlF==='party'?['party','party2']:null;if(!pair)return;clearInterval(owlTalkT);let k=0;const t0=Date.now();
+ owlTalkT=setInterval(()=>{const i=owlImg();if(!i)return;if(Date.now()-t0>ms){clearInterval(owlTalkT);i.src='owl2/'+pair[0]+'.webp';return}i.src='owl2/'+pair[(k++)%2]+'.webp'},150+Math.random()*60)}
+function owlFlap(ms){const b=$('#buddy');clearInterval(owlFlapT);let k=0;const seq=['fly1','fly2','fly3','fly2'];owlFlapT=setInterval(()=>{const i=owlImg();if(i)i.src='owl2/'+seq[k++%4]+'.webp'},110);
+ if(b){b.classList.remove('fly');void b.offsetWidth;b.classList.add('fly')}sfx('flap');setTimeout(()=>{clearInterval(owlFlapT);owlFrame('stand')},ms||900)}
+/* soft sounds made in the browser; never while the mic is listening */
+let AC=null;const ac=()=>{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC};
+function tone(f,t0,d,type='sine',g=.18,f2){const a=ac(),o=a.createOscillator(),v=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);
+ v.gain.setValueAtTime(0,a.currentTime+t0);v.gain.linearRampToValueAtTime(g,a.currentTime+t0+.02);v.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(v).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
+function whoosh(t0=0,d=.18){const a=ac(),n=a.sampleRate*d,bf=a.createBuffer(1,n,a.sampleRate),x=bf.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);
+ const so=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();so.buffer=bf;f.type='bandpass';f.frequency.value=900;f.Q.value=.8;v.gain.value=.22;so.connect(f).connect(v).connect(a.destination);so.start(a.currentTime+t0)}
+const SFX={flap(){for(let i=0;i<3;i++)whoosh(i*.2,.16)},ok(){[660,830,990,1320].forEach((f,i)=>tone(f,i*.08,.25,'triangle',.14))},
+ try(){tone(440,0,.18,'sine',.12,392);tone(392,.2,.3,'sine',.1,370)},hoot(){tone(520,0,.28,'sine',.18,430);tone(520,.38,.42,'sine',.18,400)},
+ done(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.12,i===5?.6:.2,'triangle',.15))},snore(){tone(140,0,.9,'sawtooth',.03,110)}};
+const sfxOn=()=>st.sfx!==false;
+function sfx(k){if(!sfxOn()||(typeof listening!=='undefined'&&listening))return;try{SFX[k]&&SFX[k]()}catch(e){}}
+function owlSleep(){const b=$('#buddy');if(!b||b.style.display==='none'||$('#dock').classList.contains('open'))return;owlAsleep=true;b.classList.add('sleep');owlFrame('stand');
+ let n=0;const z=setInterval(()=>{if(!owlAsleep||n++>6)return clearInterval(z);const r=b.querySelector('.face').getBoundingClientRect();const e=document.createElement('span');e.className='zzz';e.textContent='z';e.style.left=(r.left+r.width*.7)+'px';e.style.top=(r.top+r.height*.15)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),2000);sfx('snore')},1400)}
+function owlWake(){if(!owlAsleep)return false;owlAsleep=false;const b=$('#buddy');if(b)b.classList.remove('sleep');buddy('joy','wake');return true}
+function owlIdle(){clearTimeout(owlIdleT);owlIdleT=setTimeout(owlSleep,45000)}
+/* while the page scrolls the owl ducks into the corner so it never hides a word */
+let owlPeekT=0;addEventListener('scroll',()=>{const b=$('#buddy');if(!b)return;b.classList.add('peek');clearTimeout(owlPeekT);owlPeekT=setTimeout(()=>b.classList.remove('peek'),1200)},{passive:true});
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(owlAsleep)owlWake();owlIdle()},true));
+function buddy(mood,key){const b=$('#buddy');if(!BUDDY_ON||!b)return;owlFrame(key==='ok'&&Math.random()<.4?'thumb':(OWLF[mood]||'stand'));
  if(mood==='joy'){b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')}
- const bub=b.querySelector('.bub');if(key&&SAY[key]){const L=SAY[key]();bub.textContent=L[Math.random()*L.length|0];bub.classList.add('on');clearTimeout(buddyT);buddyT=setTimeout(()=>{bub.classList.remove('on');f.innerHTML=buddySVG(KID().g,'happy')},3200)}}
-function buddyPos(){const b=$('#buddy');if(!b)return;b.style.display=BUDDY_ON&&st.kid&&curView!=='hello'&&curView!=='cert'?'flex':'none';const d=$('#dock');b.style.bottom=(d&&d.classList.contains('open')?d.offsetHeight+8:14)+'px'}
+ if(key==='ok')sfx('ok');else if(key==='try'||key==='help')sfx('try');else if(key==='done')sfx('done');else if(key==='poke')sfx('hoot');
+ const bub=b.querySelector('.bub');if(key&&SAY[key]){const L=SAY[key]();bub.textContent=L[Math.random()*L.length|0];bub.classList.add('on');owlTalk(Math.min(2600,600+bub.textContent.length*70));clearTimeout(buddyT);buddyT=setTimeout(()=>{bub.classList.remove('on');owlFrame('stand')},3200)}}
+function buddyPos(){const b=$('#buddy');if(!b)return;b.style.display=BUDDY_ON&&curView!=='hello'&&curView!=='cert'?'flex':'none';const d=$('#dock');b.style.bottom=(d&&d.classList.contains('open')?d.offsetHeight+8:8)+'px'}
 setInterval(buddyPos,300);
 function helloView(){const k=st.kid||{g:'',name:''};
- app.innerHTML=`<div class="hello"><h1>من سيقرأ معنا اليوم؟</h1><p class="lead" style="margin:6px auto">اختر صديقك في الرحلة، واكتب اسمك.</p>
- <div class="pick"><button data-kidg="b" class="${k.g==='b'?'on':''}">${buddySVG('b','happy')}ولد</button><button data-kidg="g" class="${k.g==='g'?'on':''}">${buddySVG('g','happy')}بنت</button></div>
+ app.innerHTML=`<div class="hello"><h1>من سيقرأ معنا اليوم؟</h1><img src="owl2/party.webp" alt="" style="width:140px;display:block;margin:6px auto"><p class="lead" style="margin:6px auto">اكتب اسمك، واختر ولد أو بنت، لتناديك البومة باسمك.</p>
+ <div class="pick"><button data-kidg="b" class="${k.g==='b'?'on':''}"><span style="font-size:56px">👦</span>ولد</button><button data-kidg="g" class="${k.g==='g'?'on':''}"><span style="font-size:56px">👧</span>بنت</button></div>
  <input id="kidName" placeholder="اسم الطفل" value="${esc(k.name||'')}" maxlength="24">
  <div class="row" style="justify-content:center;margin-top:18px"><button class="pill" id="kidGo">ابدأ الرحلة</button></div>
  <p class="note" id="kidMsg" style="margin-top:8px"></p></div>`}
@@ -821,13 +862,14 @@ function parentView(){if(!parent){openGate();return mapView()}
  app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">ولي الأمر</span></div><h1>متابعة الطفل</h1>
  <div class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><div><b>ملاحظات الدروس ظاهرة الآن</b><p class="note">تظهر بطاقة "قبل وأثناء وبعد" أعلى كل محطة ما دام وضع ولي الأمر مفتوحًا.</p></div>
  <label class="row"><input type="checkbox" id="unlockAll" style="width:22px;min-height:22px" ${st.unlockAll?'checked':''}> فتح كل المحطات للمعاينة</label></div></div>
- <div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>الطفل وصديقه في الرحلة</b><p class="note">${st.kid?esc(st.kid.name||'بلا اسم')+' · '+(st.kid.g==='g'?'بنت':'ولد'):'لم يُختر بعد'}</p></div><button class="pill ghost sm" data-go="#hello">تغيير الاسم أو الشخصية</button></div>
+ <div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>اسم الطفل</b><p class="note">${st.kid?esc(st.kid.name||'بلا اسم')+' · '+(st.kid.g==='g'?'بنت':'ولد'):'لم يُختر بعد'}</p></div><button class="pill ghost sm" data-go="#hello">تغيير الاسم</button></div>
+ <div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>أصوات البومة</b><p class="note">رفرفة ونغمات قصيرة، ولا تعمل أثناء قراءة الطفل.</p></div><button class="pill ghost sm" data-sfx>${st.sfx===false?'تشغيل الأصوات':'إيقاف الأصوات'}</button></div>
  <h2>التقدم</h2><div class="card scroll"><table><thead><tr><th>المحطة</th><th>المرحلة</th><th>الحالة</th></tr></thead><tbody>${ST.map(s=>`<tr><td>${s.t}</td><td>${s.stage}</td><td>${st.done[s.id]?'أُنجزت '+(st.stars[s.id]!=null?'★'.repeat(st.stars[s.id]):''):'لم تُنجز'}</td></tr>`).join('')}</tbody></table></div>
  <h2 style="margin-top:20px">كلمات أخطأ فيها</h2><div class="card">${errs.length?`<table><thead><tr><th>الكلمة</th><th>مرات الخطأ</th><th>صحّحها لاحقًا؟</th><th></th></tr></thead><tbody>${errs.map(([w,n])=>`<tr><td class="ar" style="font-size:22px">${esc(w)}</td><td>${AR(n)}</td><td>${st.ok[w]?'نعم':'ليس بعد'}</td><td><button class="ico" data-say="${esc(w)}" aria-label="استمع">${playIco}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">لا أخطاء مسجلة بعد.</p>'}</div>
  <div class="row" style="margin:20px 0"><button class="pill ghost" id="exitParent">الخروج من وضع ولي الأمر</button><button class="pill ghost" id="resetAll">مسح تقدم الطفل</button><span id="resetMsg" class="note"></span></div>`}
 let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*8|0;gateAns=a*b;$('#gateQ').textContent=`كم حاصل ${AR(a)} × ${AR(b)}؟`;$('#gateIn').value='';$('#gateErr').textContent='';$('#gate').classList.add('open');setTimeout(()=>$('#gateIn').focus(),50)}
 /* ---------- router ---------- */
-function route(){stopSpeech();let h=location.hash.slice(1)||'map';if(BUDDY_ON&&!st.kid&&h!=='parent')h='hello';curView=h;$('#dock').classList.remove('open');
+function route(){stopSpeech();let h=location.hash.slice(1)||'map';curView=h;$('#dock').classList.remove('open');
  if(h.startsWith('st-'))stationView(h.slice(3));
  else if(h==='parent')parentView();
  else if(h==='cert')certView();
@@ -837,7 +879,7 @@ function route(){stopSpeech();let h=location.hash.slice(1)||'map';if(BUDDY_ON&&!
  else if(h==='warmup'){startGame('warm',null);G.back='#map';G.title='تمرين بداية اليوم';G.warm=1;const s=ST.filter((x,i)=>unlocked(i)).pop();G.sec=s?s.sec:'fat';if(G.sec==='rev')G.sec='dam';const C=COMP[G.sec];G.mw=pick(C.w,3);G.pics=null;G.ss=pick(C.s,1);G.tot=4;comp()}
  else if(h==='daily'){const s=ST.filter((x,i)=>unlocked(i)).pop();startGame('daily',null);G.sec=s?s.sec:'fat';G.items=buildQuiz(G.sec,'daily');G.back=s?'#st-'+s.id:'#map';quiz()}
  else mapView();scrollTo(0,0);
- if(st.kid){if(h==='map')buddy('happy','hello');else if(h.startsWith('st-'))buddy('happy','lesson');else buddy('happy')}buddyPos()}
+ buddyPos();if(!window._owlIn){window._owlIn=1;owlFlap(900);setTimeout(()=>buddy('happy','hello'),950)}else if(h==='map')buddy('happy','hello');else if(h.startsWith('st-'))buddy('happy','lesson');else buddy('happy');owlIdle()}
 function go(h){if(location.hash===h)route();else location.hash=h}
 /* ---------- optional connected-reading page ---------- */
 /* to add a passage: {id, t, lines:[...]} ; when a recording is ready, add audio:'audio/text-<id>.mp3' */
@@ -888,7 +930,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.hard){const w=d.hard,id=d.hst,btn=t;openDock(w,{onDone:sc=>{if(sc>0){clearHard(id,w);if(G&&G.fail)G.fail=G.fail.filter(x=>x!==w);btn.classList.remove('hardw');btn.classList.add('ok');btn.disabled=true;popStars(sc)}}});return}
  if(d.kidg){$$('[data-kidg]').forEach(x=>x.classList.toggle('on',x===t));return}
  if(t.id==='kidGo'){const g=($('[data-kidg].on')||{}).dataset;if(!g){$('#kidMsg').textContent='اختر الولد أو البنت أولًا.';return}st.kid={g:g.kidg,name:$('#kidName').value.trim()};if(st.kid.name)st.childName=st.kid.name;save();go('#map');return}
- if(t.closest&&t.closest('#buddy')){buddy('wink','lesson');return}
+ if(d.sfx!=null){st.sfx=st.sfx===false;save();t.textContent=st.sfx===false?'تشغيل الأصوات':'إيقاف الأصوات';return}
+ if(t.closest&&t.closest('#buddy')){if(owlWake())return;owlFlap(700);setTimeout(()=>buddy('joy','poke'),720);return}
  if(t.id==='cPrint'){const n=$('#cName');if(n){st.childName=n.textContent.trim();save()}print();return}
  if(d.game){startGame(d.game,d.st);return}
  if(d.again){d.again&&(G.kind==='daily'?route():startGame(G.kind,G.st));return}
