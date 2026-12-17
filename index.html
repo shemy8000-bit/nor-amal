@@ -666,12 +666,44 @@ function downTo16k(x,sr){if(sr===16000)return x;const r=sr/16000,len=Math.floor(
 /* Amr 12-16: show the result as soon as the child stops, without waiting out the long pause.
    At each short silence the reading so far is checked; if it is already right, we finish at once.
    If not, we keep listening, because a slow child may still be in the middle of the word. */
+/* Amr 12-17: with the parent's consent, keep the child's readings on this device (IndexedDB) so they can be sent
+   to Amr in one file to tune the checker on slow child voices. Nothing leaves the device until the parent sends it. */
+let _clip=null;const REC_MAX=150;
+function recTap(x){_clip=st.recOn?{a:x.slice(),target:micTarget,stid:(typeof curSt==='function'&&curSt())||(typeof G!=='undefined'&&G&&G.st)||''}:null;return x.slice()}
+function recDB(){return new Promise((ok,no)=>{const q=indexedDB.open('noorRec',1);q.onupgradeneeded=()=>q.result.createObjectStore('clips',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function keepRec(r){const c=_clip;_clip=null;if(!c||!st.recOn)return;try{const db=await recDB();const i16=new Int16Array(c.a.length);for(let i=0;i<c.a.length;i++)i16[i]=Math.max(-1,Math.min(1,c.a[i]))*32767;
+ const tx=db.transaction('clips','readwrite'),os=tx.objectStore('clips');os.add({t:new Date().toISOString(),target:c.target,ok:!!r.ok,heard:r.greedy||'',stid:c.stid,pcm:i16.buffer});
+ const cq=os.count();cq.onsuccess=()=>{if(cq.result>REC_MAX){const k=os.openCursor();let drop=cq.result-REC_MAX;k.onsuccess=()=>{const cu=k.result;if(cu&&drop-->0){cu.delete();cu.continue()}}}};
+ tx.oncomplete=()=>{const e=$('#recN');if(e)recCount().then(n=>e.textContent=AR(n))}}catch(e){console.warn('rec',e)}}
+async function recAll(){const db=await recDB();return new Promise(ok=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
+async function recCount(){try{const db=await recDB();return await new Promise(ok=>{const q=db.transaction('clips').objectStore('clips').count();q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(0)})}catch(e){return 0}}
+async function recClear(){const db=await recDB();await new Promise(ok=>{const t=db.transaction('clips','readwrite');t.objectStore('clips').clear();t.oncomplete=ok})}
+function wavBytes(buf){const d=new Uint8Array(buf),h=new DataView(new ArrayBuffer(44));const w=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');h.setUint32(4,36+d.length,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,16000,true);h.setUint32(28,32000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,d.length,true);
+ const o=new Uint8Array(44+d.length);o.set(new Uint8Array(h.buffer),0);o.set(d,44);return o}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zipFiles(files){const enc=new TextEncoder();const parts=[],cen=[];let off=0;
+ files.forEach(f=>{const nm=enc.encode(f.name),crc=CRC(f.data),sz=f.data.length;const lh=new DataView(new ArrayBuffer(30));
+  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(lh.buffer),nm,f.data);const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz});
+ const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+async function recSend(){const m=$('#recMsg');const all=await recAll();if(!all.length){m.textContent='لا توجد تسجيلات بعد.';return}m.textContent='أجهّز الملف…';
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=['file,target,site_verdict,model_heard,station,time'];const files=[];
+ all.forEach((c,i)=>{const nm=String(i+1).padStart(3,'0')+'.wav';files.push({name:nm,data:wavBytes(c.pcm)});rows.push([nm,q(c.target),c.ok?'accepted':'rejected',q(c.heard),c.stid,c.t].join(','))});
+ files.push({name:'readings.csv',data:new TextEncoder().encode('\ufeff'+rows.join('\n'))});
+ const kid=(st.kid&&st.kid.name||'child').replace(/[^\w\u0600-\u06FF]+/g,'_');const day=new Date().toISOString().slice(0,10);
+ const f=new File([zipFiles(files)],`noor-readings-${day}.zip`,{type:'application/zip'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'قراءات '+(st.kid&&st.kid.name||'الطفل'),text:'تسجيلات قراءة من موقع نور البيان ('+AR(all.length)+' قراءة)'});m.textContent='تم. اختر واتساب أو البريد وأرسله.';return}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return}}}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+ m.textContent='نُزّل الملف '+f.name+'. أرفقه في رسالة واتساب أو بريد.'}
 async function earlyCheck(){if(!listening||!sess)return;earlyBusy=true;const at=lastLoud,sp=speechAt;
  try{const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
   const a=Math.max(0,Math.floor((sp-0.25)*sr)),b=Math.min(n,Math.floor((at+0.35)*sr));
-  const r=await runJudge(downTo16k(x.subarray(a,b),sr).slice(),micTarget,{stretch:micStretch()});
+  const r=await runJudge(recTap(downTo16k(x.subarray(a,b),sr)),micTarget,{stretch:micStretch()});
   if(listening&&r.ok&&lastLoud===at){listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}silentRuns=0;
-   if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),at-sp)}}catch(e){console.error(e)}
+   keepRec(r);if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),at-sp)}}catch(e){console.error(e)}
  earlyBusy=false}
 async function finishRec(){if(!listening)return;listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}
  if(!speechAt){const el=actx?actx.currentTime-mStart:0;if(mPeak<0.0015&&el>=3){silentRuns++;if(silentRuns>=2)micHelp('Silent')}micCb('',0);return}
@@ -679,7 +711,7 @@ async function finishRec(){if(!listening)return;listening=false;micBtn&&micBtn.c
  const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
  const a=Math.max(0,Math.floor((speechAt-0.25)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
  const lb=$('#liveHeard');if(lb)lb.textContent='أفكّر…';
- try{const r=await runJudge(downTo16k(x.subarray(a,b),sr).slice(),micTarget,{stretch:micStretch()});if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
+ try{const r=await runJudge(recTap(downTo16k(x.subarray(a,b),sr)),micTarget,{stretch:micStretch()});keepRec(r);if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),lastLoud-speechAt)}catch(e){console.error(e);micCb(null)}}
 /* model result -> {ok, bad:[{w,l:[cluster indexes]}], hint} */
 const VN={'َ':'فتحة','ُ':'ضمة','ِ':'كسرة'};
 function toBad(r){const by={};r.bad.forEach(b=>{(by[b.w]=by[b.w]||[]).push(b.c)});let hint='';
@@ -1136,11 +1168,15 @@ function parentView(){if(!parent){openGate();return mapView()}
  app.innerHTML=`<div class="top"><button class="back" data-go="#map">→ الخريطة</button><span class="tag">ولي الأمر</span></div><h1>متابعة الطفل</h1>
  <div class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><div><b>ملاحظات الدروس ظاهرة الآن</b><p class="note">تظهر بطاقة "قبل وأثناء وبعد" أعلى كل محطة ما دام وضع ولي الأمر مفتوحًا.</p></div>
  <label class="row"><input type="checkbox" id="unlockAll" style="width:22px;min-height:22px" ${st.unlockAll?'checked':''}> فتح كل المحطات للمعاينة</label></div></div>
+ <div class="card" id="recCard" style="margin:14px 0;border:2px solid var(--pri)"><b>🎙️ ساعدنا في تحسين التصحيح</b>
+  <p class="note">إذا شغّلت هذا الخيار يحفظ الموقع قراءات طفلك على هذا الجهاز فقط، مع الكلمة المطلوبة وحكم الموقع عليها. ثم ترسلها كلها بضغطة واحدة، فنضبط التصحيح على أصوات الأطفال. لا يُرسل شيء إلا حين تضغط «أرسل».</p>
+  <label class="row" style="gap:10px;margin:8px 0"><input type="checkbox" id="recOn" style="width:26px;min-height:26px" ${st.recOn?'checked':''}> <b>احفظ قراءات طفلي</b></label>
+  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="pill" id="recSend">أرسل التسجيلات (<span id="recN">…</span>)</button><button class="pill ghost sm" id="recDel">احذف التسجيلات</button></div><p class="note" id="recMsg"></p></div>
  <div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>اسم الطفل</b><p class="note">${st.kid?esc(st.kid.name||'بلا اسم')+' · '+(st.kid.g==='g'?'بنت':'ولد'):'لم يُختر بعد'}</p></div><button class="pill ghost sm" data-go="#hello">تغيير الاسم</button></div>
  <div class="card row" style="justify-content:space-between;margin:14px 0"><div><b>أصوات بيان</b><p class="note">رفرفة ونغمات قصيرة، ولا تعمل أثناء قراءة الطفل.</p></div><button class="pill ghost sm" data-sfx>${st.sfx===false?'تشغيل الأصوات':'إيقاف الأصوات'}</button></div>
  <h2>التقدم</h2><div class="card scroll"><table><thead><tr><th>المحطة</th><th>المرحلة</th><th>الحالة</th></tr></thead><tbody>${ST.map(s=>`<tr><td>${s.t}</td><td>${s.stage}</td><td>${st.done[s.id]?'أُنجزت '+(st.stars[s.id]!=null?'★'.repeat(st.stars[s.id]):''):'لم تُنجز'}</td></tr>`).join('')}</tbody></table></div>
  <h2 style="margin-top:20px">كلمات أخطأ فيها</h2><div class="card">${errs.length?`<table><thead><tr><th>الكلمة</th><th>مرات الخطأ</th><th>صحّحها لاحقًا؟</th><th></th></tr></thead><tbody>${errs.map(([w,n])=>`<tr><td class="ar" style="font-size:22px">${esc(w)}</td><td>${AR(n)}</td><td>${st.ok[w]?'نعم':'ليس بعد'}</td><td><button class="ico" data-say="${esc(w)}" aria-label="استمع">${playIco}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">لا أخطاء مسجلة بعد.</p>'}</div>
- <div class="row" style="margin:20px 0"><button class="pill ghost" id="exitParent">الخروج من وضع ولي الأمر</button><button class="pill ghost" id="resetAll">مسح تقدم الطفل</button><span id="resetMsg" class="note"></span></div>`}
+ <div class="row" style="margin:20px 0"><button class="pill ghost" id="exitParent">الخروج من وضع ولي الأمر</button><button class="pill ghost" id="resetAll">مسح تقدم الطفل</button><span id="resetMsg" class="note"></span></div>`;recCount().then(n=>{const e=$('#recN');if(e)e.textContent=AR(n)})}
 let gateAns=0;function openGate(){const a=3+Math.random()*7|0,b=4+Math.random()*8|0;gateAns=a*b;$('#gateQ').textContent=`كم حاصل ${AR(a)} × ${AR(b)}؟`;$('#gateIn').value='';$('#gateErr').textContent='';$('#gate').classList.add('open');setTimeout(()=>$('#gateIn').focus(),50)}
 /* Amr 12-17: the map opens where the child is, not at the top; on the first visit of a session Bayan points to where to start */
 function mapFocus(){const cur=ST.findIndex((s,i)=>!st.done[s.id]&&unlocked(i)&&!(TEST_OPEN&&false));const first=!window._guided;window._guided=1;
@@ -1232,6 +1268,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.hard){const w=d.hard,id=d.hst,btn=t;openDock(w,{onDone:sc=>{if(sc>0){clearHard(id,w);if(G&&G.fail)G.fail=G.fail.filter(x=>x!==w);btn.classList.remove('hardw');btn.classList.add('ok');btn.disabled=true;popStars(sc)}}});return}
  if(d.kidg){$$('[data-kidg]').forEach(x=>x.classList.toggle('on',x===t));return}
  if(t.id==='kidGo'){const g=($('[data-kidg].on')||{}).dataset;if(!g){$('#kidMsg').textContent='اختر الولد أو البنت أولًا.';return}st.kid={g:g.kidg,name:$('#kidName').value.trim()};if(st.kid.name)st.childName=st.kid.name;save();go('#map');return}
+ if(t.id==='recSend'){recSend();return}
+ if(t.id==='recDel'){recClear().then(()=>{$('#recN').textContent=AR(0);$('#recMsg').textContent='حُذفت التسجيلات.'});return}
  if(d.sfx!=null){st.sfx=st.sfx===false;save();t.textContent=st.sfx===false?'تشغيل الأصوات':'إيقاف الأصوات';return}
  if(t.closest&&t.closest('#buddy')){if(owlDragged)return;if(owlWake())return;owlFlap(700);setTimeout(()=>buddy('joy','poke'),720);return}
  if(t.id==='cPrint'){const n=$('#cName');if(n){st.childName=n.textContent.trim();save()}print();return}
@@ -1297,7 +1335,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dock').classList.remove('open');$('#gate').classList.remove('open')}if(e.key==='Enter'&&e.target.id==='gateIn')$('#gateOk').click();
  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.hl!=null){e.preventDefault();e.target.click()}});
-document.addEventListener('change',e=>{if(e.target.id==='unlockAll'){st.unlockAll=e.target.checked;save()}});
+document.addEventListener('change',e=>{if(e.target.id==='unlockAll'){st.unlockAll=e.target.checked;save()}if(e.target.id==='recOn'){st.recOn=e.target.checked;save();$('#recMsg').textContent=st.recOn?'سيُحفظ كل ما يقرؤه الطفل من الآن.':'توقّف الحفظ. التسجيلات السابقة باقية حتى تحذفها.'}});
 addEventListener('hashchange',route);
 route();
 loadModel();
