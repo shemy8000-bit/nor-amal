@@ -58,7 +58,7 @@ const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا
 /* text -> phonetic units, each tied to (word w, cluster c). fixed units are not varied. */
 function unitsOf(text){const U=[];text=text.replace(/ـ([َُِ])ٔ|ـٔ([َُِ])/g,(m,a,b)=>'ء'+(a||b)).replace(/[ٔـ]/g,'')
   /* small waw and small ya (book p31, p35) are a madd like the big letters */
-  .replace(/ۥ/g,'و').replace(/ۦ/g,'ي')
+  .replace(/ۥ/g,'و').replace(/ۦ/g,'ي').replace(/ِى/g,'ِي')
   /* an alif after the plural waw is not read (تُوبُواْ، كَانُوا) */
   .replace(/ُوا[ْ۟]?(?=\s|$)/g,'ُو').replace(/وا[ْ۟]/g,'و');text.trim().split(/\s+/).forEach((word,w)=>{clusters(word.replace(/[^ء-ْٰٱ]/g,'')).forEach((cl,c)=>{
   let b=cl[0];const m=cl.slice(1);if(b==='آ'){U.push({l:'ء',v:'َ',w,c,fixed:false});U.push({l:'ا',v:'',w,c,fixed:true});return}
@@ -71,13 +71,19 @@ function unitsOf(text){const U=[];text=text.replace(/ـ([َُِ])ٔ|ـٔ([َُِ
   if(/[ًٌٍ]/.test(m))U.push({l:'ن',v:'',w,c,fixed:true});
   if(m.includes('ٰ'))U.push({l:'ا',v:'',w,c,fixed:true})})});
  /* a long alif/waw/ya with no vowel after a vowelled letter is a madd: keep it as written */
- U.forEach((u,i)=>{if('اوي'.includes(u.l)&&!u.v&&i>0&&U[i-1].v&&U[i-1].w===u.w)u.madd=true}); return U}
+ /* the model writes a natural madd as its long symbol twice (قَاالَ، فِۦۦهَا، يَقُۥۥلُ), so a waw or ya madd must follow its own vowel (ُو، ِي) */
+ const MV={'ا':'َ','و':'ُ','ي':'ِ'};
+ U.forEach((u,i)=>{if('اوي'.includes(u.l)&&!u.v&&i>0&&U[i-1].v&&U[i-1].w===u.w&&(u.l==='ا'||U[i-1].v===MV[u.l]))u.madd=true});
+ /* a silah (هُۥ، هِۦ) at the very end is dropped when the reader stops */
+ const nU=U.length;if(nU>1&&U[nU-1].madd&&U[nU-1].l!=='ا'&&U[nU-2].l==='ه')U[nU-1].silah=true; return U}
 /* a slow reader stretches vowels (رَ… becomes رَاا); a stretched short vowel is not a mistake. STR = optional lengthening tokens */
-const STR={'َ':'ا','ِ':'ي','ُ':'و'};
-const joinU=U=>U.map(x=>x.l+x.v+(x.opt&&x.v?'?':'')+(x.str&&x.v?STR[x.v]+'?'+STR[x.v]+'?':'')).join('');
+const STR={'َ':'ا','ِ':'ۦ','ُ':'ۥ'};const MSYM={'ا':'ا','و':'ۥ','ي':'ۦ'};
+/* madd: 2 counts, up to 4 (before a stop) */
+const joinU=U=>U.map(x=>{if(x.madd){if(!x.l)return'';const m=MSYM[x.l];return x.silah?m+'?'+m+'?':m+m+m+'?'+m+'?'}return x.l+x.v+(x.opt&&x.v?'?':'')+(x.str&&x.v?STR[x.v]+'?'+STR[x.v]+'?':'')}).join('');
 function units(w){return unitsOf(w)}
-function sc(L,s){let v=ctc(L,s);if(s.endsWith('َ'))v=Math.max(v,ctc(L,s+'ا'));
- const last=s.slice(-1);if(V.includes(last))v=Math.max(v,ctc(L,s.slice(0,-1))-1.5);return v}
+/* the reader stops on the last word (waqf): its final vowel may be dropped, and a final ة is then heard as ه */
+function sc(L,s){let v=ctc(L,s);const core=s.replace(/([^?]\?)+$/,'');if(core.endsWith('َ'))v=Math.max(v,ctc(L,core+'ا'));
+ const last=core.slice(-1);if(V.includes(last)){const b=core.slice(0,-1);v=Math.max(v,ctc(L,b)-1.5);if(b.endsWith('ت'))v=Math.max(v,ctc(L,b.slice(0,-1)+'ه')-1.5)}return v}
 function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length;
  /* in a sentence, the last vowel of each word (except the last word) may be dropped when the reader pauses; it is not judged */
  const lastW=U.length?U[U.length-1].w:0;U.forEach((u,i)=>{if(u.w<lastW&&(i===n-1||U[i+1].w!==u.w)&&u.v){u.opt=true;u.fixed=true}});
@@ -101,8 +107,8 @@ function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length
  /* harakat are judged strictly; a letter is only called wrong when the model is very sure */
  const vowelBad=bad.some(x=>x.vowel);
  /* per word: does the heard audio fit this word at all? */
- const diffW=new Set();if(U.length&&U[n-1].w>0){const hseq=joinU(heard);const path=viterbi(L,hseq);
-  if(path){const tokU=[];heard.forEach((u,i)=>{tokU.push(i);if(u.v)tokU.push(i);if(u.str&&u.v){tokU.push(i);tokU.push(i)}});const nW=U[n-1].w+1;
+ const diffW=new Set();if(U.length&&U[n-1].w>0){const hh=heard.map(x=>({...x}));{const lu=hh[n-1];if(lu&&lu.v&&!lu.madd){lu.opt=true;if(lu.l==='ت'){const b2=hh.map(x=>({...x}));b2[n-1].l='ه';if(ctc(L,joinU(b2))>ctc(L,joinU(hh)))hh[n-1].l='ه'}}}const hseq=joinU(hh);const path=viterbi(L,hseq);
+  if(path){const tokU=[];hh.forEach((u,i)=>{const k=[...joinU([u]).replace(/\?/g,'')].length;for(let j=0;j<k;j++)tokU.push(i)});const nW=U[n-1].w+1;
    for(let w=0;w<nW;w++){let t0=-1,t1=-1;for(let t=0;t<L.T;t++){const k=path[t];if(k>=0&&U[tokU[k]].w===w){if(t0<0)t0=t;t1=t}}if(t0<0){diffW.add(w);continue}
     let ps=0,bs=0;for(let t=t0;t<=t1;t++){const k=path[t];const id=k>=0?PH.indexOf(hseq.replace(/\?/g,'')[k])+1:0;ps+=L.lp[t*L.C+id];let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bs+=m}
     const nu=U.filter(u=>u.w===w).length;if((bs-ps)/Math.max(1,nu)>MISMATCH)diffW.add(w)}}}
