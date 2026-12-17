@@ -50,6 +50,8 @@ const SIM={'ب':'تنث','ت':'طثب','ث':'تسف','ج':'حخش','ح':'هخج'
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
 const FORGIVE={'ث':'فست','ذ':'زد'};
 const LETTER_MARGIN=2,LETTER_OK=2,MISMATCH=6;
+/* inside a row of words read together, a madd is often a little shorter: only flag it when the model is clearly sure (Amr 12-17: سَمِعَ سَامِعُ سَمَاعُ was never accepted) */
+const MADD_MARGIN_S=4;
 const MARK=/[ً-ْٰ]/;
 function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
 const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
@@ -86,7 +88,7 @@ function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length
  else{for(let pass=0;pass<2;pass++)for(const i of free){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(joinU(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}}
  const heard=best.map(x=>({...x}));
  for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+LETTER_MARGIN){cur=v;heard[i].l=r}}}
- /* madd: was the long vowel actually lengthened? */ const maddBad=new Set();U.forEach((u,i)=>{if(!u.madd)return;const t=heard.map(x=>({...x}));t[i].l='';const v=S(joinU(t)),cur=S(joinU(heard));if(v>cur+LETTER_MARGIN)maddBad.add(i)});
+ /* madd: was the long vowel actually lengthened? */ const maddBad=new Set();U.forEach((u,i)=>{if(!u.madd)return;const t=heard.map(x=>({...x}));t[i].l='';const v=S(joinU(t)),cur=S(joinU(heard));if(v>cur+(lastW>0?MADD_MARGIN_S:LETTER_MARGIN))maddBad.add(i)});
  const hs=S(joinU(heard)),ts=S(target);
  /* is this the same word at all? compare with the best the model can explain freely */
  let bp=0;for(let t=0;t<L.T;t++){let m=-Infinity;for(let c=0;c<L.C;c++){const v=L.lp[t*L.C+c];if(v>m)m=v}bp+=m}
