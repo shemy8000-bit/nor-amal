@@ -121,9 +121,17 @@ p{margin:0}
 /* reader panel */
 .dock{position:fixed;inset:auto 0 0 0;z-index:8;display:none;padding:0 10px 10px}
 .dock.open{display:block}
-.dock .in{max-width:680px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:16px 18px;box-shadow:0 -10px 40px #2a1f3d33}
-.dock .show{min-height:70px;display:flex;align-items:center;justify-content:center}
-.dock .msg{text-align:center;margin:8px 0;font-size:15px;min-height:24px}
+.dock .in{max-width:760px;margin:0 auto;background:var(--card);border:2px solid #d9ccf3;border-radius:32px;padding:20px 20px 18px;box-shadow:0 -14px 50px #2a1f3d44;animation:dkIn .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dkIn{from{transform:translateY(40px);opacity:0}}
+.dock.closing .in{animation:dkOut .25s ease-in forwards}@keyframes dkOut{to{transform:translateY(60px);opacity:0}}
+#dock .wordrow{font-size:clamp(48px,13vw,78px);line-height:1.6}
+#dock .acts{gap:16px}
+#dock .mic{width:88px;height:88px;box-shadow:0 8px 22px #5b2a9e55}#dock .mic svg{width:42px;height:42px}
+#dock .dbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font-weight:800;font-size:14px;color:var(--pri)}
+#dock .dbtn .ico{width:62px;height:62px;border-width:2px}#dock .dbtn .ico svg{width:30px;height:30px}
+#dock .dbtn.mic-w span{font-size:15px}
+.dock .show{min-height:96px;display:flex;align-items:center;justify-content:center}
+.dock .msg{text-align:center;margin:10px 0 14px;font-size:clamp(17px,4.4vw,20px);min-height:28px;line-height:1.6}
 .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
 .mic{width:60px;height:60px;border-radius:50%;border:0;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center}
 .mic.on{background:var(--bad);animation:pulse 1s infinite}
@@ -300,10 +308,10 @@ body{padding-bottom:clamp(160px,38vw,220px)}
 <div class="show" id="dShow"></div>
 <div class="msg" id="dMsg"></div>
 <div class="acts">
-<button class="ico" id="dHelp" aria-label="ساعدني"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
-<button class="mic" id="dMic" aria-label="اقرأ بصوتك"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<label class="dbtn"><button class="ico" id="dHelp" aria-label="استمع"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><span>استمع</span></label>
+<label class="dbtn mic-w"><button class="mic" id="dMic" aria-label="اقرأ بصوتك"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><span>اقرأ</span></label>
 <span id="dSelf" class="row" style="display:none"><button class="pill sm" data-self="1">قرأتها صحيحة</button><button class="pill ghost sm" data-self="0">أخطأت</button></span>
-<button class="ico" id="dX" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<label class="dbtn"><button class="ico" id="dX" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span>إغلاق</span></label>
 </div></div></div>
 <div class="modal" id="gate"><div class="card">
 <h3>دخول ولي الأمر</h3>
@@ -596,7 +604,12 @@ const tooSlow=(target,dur)=>dur>Math.max(2.5,syl(target)*0.55+1)*2.2;
 let D_={};
 const wordHTML=(w,bad=[])=>{const words=w.split(' ');return words.map((x,i)=>{const b=bad.find(y=>y.w===i);if(!b)return esc(x);
  const c=clusters(x);return '<b class="bad">'+c.map((y,j)=>b.l.includes(j)?'<span class="bad">'+esc(y)+'</span>':esc(y)).join('')+'</b>'}).join(' ')};
-function openDock(item,opt){D_={item,tries:0,...opt};if(opt.onDone){const f=opt.onDone,me=D_;D_.onDone=sc=>{if(me.fin)return;me.fin=1;f(sc)}}$('#dock').classList.add('open');renderDock();if(opt.autoplay===true)hear();else if(micOK(item)&&opt.mic!==false)setTimeout(()=>{if(D_&&D_.item===item&&$('#dock').classList.contains('open')&&!D_.tries)$('#dMic').click()},350)}
+/* Amr 12-17: the popup closes by itself after a correct reading, on another word, or on a tap anywhere else */
+function abortMic(){if(!listening)return;listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}}
+let dockCloseT=0;
+function closeDock(){clearTimeout(dockCloseT);const d=$('#dock');if(!d.classList.contains('open'))return;abortMic();stopSpeech();d.classList.add('closing');setTimeout(()=>{d.classList.remove('open','closing');buddyPos()},240)}
+document.addEventListener('pointerdown',e=>{const d=$('#dock');if(!d.classList.contains('open'))return;if(e.target.closest('#dock,#buddy,#micHelp,#uwel,.starpop'))return;closeDock()},true);
+function openDock(item,opt){clearTimeout(dockCloseT);abortMic();$('#dock').classList.remove('closing');D_={item,tries:0,...opt};if(opt.onDone){const f=opt.onDone,me=D_;D_.onDone=sc=>{if(me.fin)return;me.fin=1;f(sc)}}$('#dock').classList.add('open');renderDock();if(opt.autoplay===true)hear();else if(micOK(item)&&opt.mic!==false)setTimeout(()=>{if(D_&&D_.item===item&&$('#dock').classList.contains('open')&&!D_.tries)$('#dMic').click()},350)}
 const micOK=it=>!!dict&&normW(it).length>=2;
 function renderDock(bad){const it=D_.item;$('#dShow').innerHTML='<div class="wordrow">'+wordHTML(it,bad)+'</div>';
  const m=micOK(it);$('#dMic').style.display=m?'':'none';$('#dSelf').style.display=m&&D_.tries<3?'none':'';
@@ -609,7 +622,7 @@ function dockResult(txt,dur){const it=D_.item,msg=$('#dMsg');
  if(txt==null){msg.textContent='لم يعمل الميكروفون. اسمح للموقع باستخدامه ثم حاول مرة أخرى.';return}
  if(!txt){msg.textContent='لم أسمع شيئًا. اقترب من الميكروفون وحاول مرة أخرى.';return}
  const r=txt;
- if(r.ok){renderDock();buddy('joy','ok');msg.innerHTML='<b style="color:var(--ok)">أحسنت! قراءة صحيحة.</b>'+(tooSlow(it,dur)?' <span>جرّب أن تقرأها أسرع قليلًا.</span>':'');logOk(it);D_.onDone&&D_.onDone(starsFor(D_.tries));return}
+ if(r.ok){renderDock();buddy('joy','ok');msg.innerHTML='<b style="color:var(--ok)">أحسنت! قراءة صحيحة.</b>'+(tooSlow(it,dur)?' <span>جرّب أن تقرأها أسرع قليلًا.</span>':'');logOk(it);D_.onDone&&D_.onDone(starsFor(D_.tries));const me=D_;dockCloseT=setTimeout(()=>{if(D_===me)closeDock()},1700);return}
  D_.tries++;renderDock(r.bad);buddy(D_.tries<3?'wink':'think',D_.tries<3?'try':'help');
  if(D_.tries<3){msg.innerHTML='<b style="color:var(--bad)">حاول مرة أخرى.</b> <span>انظر إلى الجزء الملوّن.</span>'+(D_.tries===2?' <small class="note" style="display:block">بقيت محاولة واحدة قبل أن أساعدك.</small>':'')}
  else if(D_.tries===3){logErr(it);msg.innerHTML='<b style="color:var(--bad)">'+esc(r.hint||'انظر إلى الحرف الملوّن')+'.</b> <span>اسمعها مقطعًا مقطعًا، ثم أعدها.</span>';quickHelp(it,r.bad)}
@@ -1087,7 +1100,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-hl]
  if(d.spell){const boxes=[...t.querySelectorAll('.boxes span')];const w=d.spell;
   const chunk=!!d.chunk;const sid=curSt();setTimeout(()=>openDock(w,{boxes,chunk,onDone:sc=>{if(sc>0){t.classList.add('ok');t.classList.remove('hardw');clearHard(sid,w);popStars(sc)}else{t.classList.add('hardw');addHard(sid,w);popStars(1,true)}}}),300);return}
  if(t.id==='dHelp'){hear();return}
- if(t.id==='dX'){$('#dock').classList.remove('open');return}
+ if(t.id==='dX'){closeDock();return}
  if(t.id==='dMic'){buddy('think','listen');$('#dMsg').innerHTML='<span id="liveHeard">أستمع إليك… اقرأ الآن.</span>';startMic(t,dockResult,D_.item);return}
  if(d.self){if(d.self==='1'){logOk(D_.item);$('#dMsg').innerHTML='<b style="color:var(--ok)">أحسنت!</b>';D_.onDone&&D_.onDone(starsFor(D_.tries))}else{logErr(D_.item);D_.tries++;quickHelp(D_.item);$('#dMsg').textContent='اسمع التهجي السريع ثم أعد المحاولة.';if(D_.tries>=2)D_.onDone&&D_.onDone(0)}return}
  if(d.hard){const w=d.hard,id=d.hst,btn=t;openDock(w,{onDone:sc=>{if(sc>0){clearHard(id,w);if(G&&G.fail)G.fail=G.fail.filter(x=>x!==w);btn.classList.remove('hardw');btn.classList.add('ok');btn.disabled=true;popStars(sc)}}});return}
