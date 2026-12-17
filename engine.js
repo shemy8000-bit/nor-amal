@@ -54,8 +54,10 @@ const MARK=/[ً-ْٰ]/;
 function clusters(w){const o=[];for(const c of w){if(MARK.test(c)&&o.length)o[o.length-1]+=c;else o.push(c)}return o}
 const BASE={'أ':'ء','إ':'ء','ؤ':'ء','ئ':'ء','ء':'ء','ة':'ت','ى':'ا','ٱ':''};
 /* text -> phonetic units, each tied to (word w, cluster c). fixed units are not varied. */
-function unitsOf(text){const U=[];text.trim().split(/\s+/).forEach((word,w)=>{clusters(word.replace(/[^ء-ْٰٱ]/g,'')).forEach((cl,c)=>{
+function unitsOf(text){const U=[];text=text.replace(/ـَٔ/g,'ءَ').replace(/[ٔـ]/g,'');text.trim().split(/\s+/).forEach((word,w)=>{clusters(word.replace(/[^ء-ْٰٱ]/g,'')).forEach((cl,c)=>{
   let b=cl[0];const m=cl.slice(1);if(b==='آ'){U.push({l:'ء',v:'َ',w,c,fixed:false});U.push({l:'ا',v:'',w,c,fixed:true});return}
+  /* small alif on ya or waw (ىٰ وٰ) is read as alif only (book p27) */
+  if((b==='ى'||b==='و'||b==='ي')&&cl.includes('ٰ')&&!/[َُِ]/.test(m)){U.push({l:'ا',v:'',w,c,fixed:true});return}
   b=b in BASE?BASE[b]:b;if(!b||PH.indexOf(b)<0)return;
   let v='';if(m.includes('َ')||m.includes('ً'))v='َ';else if(m.includes('ُ')||m.includes('ٌ'))v='ُ';else if(m.includes('ِ')||m.includes('ٍ'))v='ِ';
   if(m.includes('ّ'))U.push({l:b,v:'',w,c,fixed:true});
