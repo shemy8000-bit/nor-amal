@@ -701,7 +701,7 @@ async function recSend(){const m=$('#recMsg');const all=await recAll();if(!all.l
 function earlyCheck(){earlyP=earlyCheck0();return earlyP}
 async function earlyCheck0(){if(!listening||!sess)return;earlyBusy=true;const at=lastLoud,sp=speechAt;
  try{const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
-  const a=Math.max(0,Math.floor((sp-0.25)*sr)),b=Math.min(n,Math.floor((at+0.35)*sr));
+  const a=Math.max(0,Math.floor((sp-0.45)*sr)),b=Math.min(n,Math.floor((at+0.35)*sr));
   const tg=micTarget;const r=await runJudge(recTap(downTo16k(x.subarray(a,b),sr)),tg,{stretch:micStretch()});earlyRes={at,sp,tg,r};
   if(listening&&r.ok&&lastLoud===at){listening=false;micBtn&&micBtn.classList.remove('on');try{mproc.disconnect()}catch(e){}silentRuns=0;
    keepRec(r);if(parent){$('#mstat').textContent='سمع النموذج: '+r.greedy;$('#mstat').classList.remove('ready')}micCb(toBad(r),at-sp)}}catch(e){console.error(e)}
@@ -710,7 +710,7 @@ async function finishRec(){if(!listening)return;listening=false;micBtn&&micBtn.c
  if(!speechAt){const el=actx?actx.currentTime-mStart:0;if(mPeak<0.0015&&el>=3){silentRuns++;if(silentRuns>=2)micHelp('Silent')}micCb('',0);return}
  silentRuns=0;
  const sr=actx.sampleRate;let n=0;mchunks.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;mchunks.forEach(c=>{x.set(c,o);o+=c.length});
- const a=Math.max(0,Math.floor((speechAt-0.25)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
+ const a=Math.max(0,Math.floor((speechAt-0.45)*sr)),b=Math.min(n,Math.floor((lastLoud+0.35)*sr));
  const lb=$('#liveHeard');if(lb)lb.textContent='أفكّر…';
  /* the early check already judged this same audio (nothing new was said since): use its answer at once instead of running the model again */
  if(earlyBusy&&earlyP){try{await earlyP}catch(e){}}
