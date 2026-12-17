@@ -632,7 +632,7 @@ function startMic(btn,cb,target){if(!dict)return;if(listening){finishRec();retur
   actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
   const src=actx.createMediaStreamSource(mstream);mproc=actx.createScriptProcessor(4096,1,1);mchunks=[];speechAt=0;lastLoud=0;mStart=actx.currentTime;mfloor=0.01;mPeak=0;
   /* Amr 12-16 (tested with children): slow, spelling readers need time; only the speed race keeps the short window */
-  const fast=btn&&btn.id==='raceMic';const long=micTarget.includes(' ');const maxT=fast?Math.min(30,4+syl(micTarget)*0.9):Math.min(60,8+syl(micTarget)*2);const pause=fast?(long?1.3:0.8):(long?2.4:1.6);earlyAt=-1;earlyBusy=false;const wait0=fast?6:12;
+  const fast=btn&&btn.id==='raceMic';const long=micTarget.includes(' ');const maxT=fast?Math.min(30,4+syl(micTarget)*0.9):Math.min(60,8+syl(micTarget)*2);const pause=fast?(long?1.3:0.8):(long?3.0:2.2);earlyAt=-1;earlyBusy=false;const wait0=fast?6:12;
   mproc.onaudioprocess=e=>{if(!listening)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));mchunks.push(d);let s=0;for(const v of d)s+=v*v;const rms=Math.sqrt(s/d.length);if(rms>mPeak)mPeak=rms;const t=actx.currentTime-mStart;
    if(t<0.3){mfloor=Math.max(mfloor,rms);return}
    if(rms>Math.max(0.02,mfloor*2.5)){if(!speechAt)speechAt=t;lastLoud=t}
@@ -656,7 +656,11 @@ function micHelp(kind){if(document.getElementById('micHelp'))return;const ios=/i
 try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(p=>{const f=()=>{if(p.state==='denied')setTimeout(()=>micHelp('NotAllowedError'),1500)};f();p.onchange=f}).catch(()=>{})}catch(e){}
 if(!window.isSecureContext||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))setTimeout(()=>micHelp('NoAPI'),1500);
 /* Amr 12-16: children read slowly and stretch their vowels. Before the madd unit any lengthening is forgiven; from the madd unit on, only at word ends inside a sentence, so قَمَ and قَامَ stay different */
-function micStretch(){let sid=curSt();try{if(!sid&&typeof G!=='undefined'&&G&&G.st)sid=G.st}catch(e){}const s=ST.find(x=>x.id===sid);if(!s)return 'all';const u=unitOf(s.sec);return u&&(u.id==='u0'||u.id==='u1')?'all':'end'}
+function micStretch(){let sid=curSt();try{if(!sid&&typeof G!=='undefined'&&G&&G.st)sid=G.st}catch(e){}const s=ST.find(x=>x.id===sid);if(!s)return 'all';
+ /* Amr 12-17: weak readers stretch a short vowel while they think. That is forgiven everywhere now, even mid-word in the madd unit.
+    Only the short/long pairs (قَمَ قَامَ), whose whole point is the difference, keep the strict check. A missing madd is still caught. */
+ if(s.blocks&&s.blocks.some(b=>b.k==='madd')&&typeof micTarget==='string'&&micTarget.trim().split(/\s+/).length===2)return 'end';
+ return 'all'}
 function downTo16k(x,sr){if(sr===16000)return x;const r=sr/16000,len=Math.floor(x.length/r),y=new Float32Array(len);
  for(let i=0;i<len;i++){const c=i*r,a=Math.max(0,Math.floor(c-r/2)),b=Math.min(x.length,Math.ceil(c+r/2));let s=0;for(let j=a;j<b;j++)s+=x[j];y[i]=s/Math.max(1,b-a)}return y}
 /* Amr 12-16: show the result as soon as the child stops, without waiting out the long pause.
