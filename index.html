@@ -163,6 +163,20 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .slots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;direction:rtl;margin:16px 0}
 .slot{min-width:110px;min-height:66px;border:3px dashed var(--line);border-radius:18px;display:grid;place-items:center;padding:4px}
 .slot.over{border-color:var(--pri);background:var(--pri2,#efe7fb)}.slot.full{border-style:solid;border-color:var(--pri)}.slot.bad{border-color:var(--bad);background:var(--badbg)}
+.sbook{background:linear-gradient(#fffdf8,#fff8ea);border:2px solid #f0e2c2;transform-origin:right center}
+.sbook.flip{animation:pflip .7s ease-out}@keyframes pflip{from{transform:perspective(1000px) rotateY(-75deg);opacity:.3}to{transform:none;opacity:1}}
+.sb-title{text-align:center;font-family:'Noto Naskh Arabic',serif;font-size:clamp(24px,5vw,32px);color:var(--pri);margin:0 0 10px;font-weight:700}
+.sb-row{display:flex;gap:16px;align-items:flex-start}@media(max-width:560px){.sb-row{flex-direction:column;align-items:center}}
+.sb-pic{flex:0 0 auto;width:clamp(110px,28vw,150px);height:clamp(110px,28vw,150px);border-radius:24px;background:#fff1cc;display:grid;place-items:center;font-size:clamp(40px,10vw,56px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.05)}
+.sb-pic span{animation:picin .5s ease-out;white-space:nowrap;letter-spacing:-.08em}@keyframes picin{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.sb-text{flex:1;margin:0;font-family:'Noto Naskh Arabic',serif;font-size:clamp(25px,5.4vw,34px);line-height:2.9;text-align:justify}
+.tl{position:relative;padding:2px 6px;border-radius:12px;transition:background .3s}.tl.cur{background:#f2eafc;box-shadow:inset 0 0 0 2px var(--pri)}
+.lst{display:inline-block;width:0;position:relative;top:-1.05em;font-size:.66em;line-height:1;pointer-events:none;overflow:visible;white-space:nowrap}
+.lst.no{color:#d9d2e4;font-size:.45em;top:-1.3em}.lst.g,.sb-sum .g{color:#f5b301}.lst.sv,.sb-sum .sv{color:#9aa7b8}.lst.br,.sb-sum .br{color:#c9813f}
+.lst.g,.lst.sv,.lst.br{animation:starin .6s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}@keyframes starin{from{transform:scale(0)}to{transform:scale(1)}}
+.tl.later .tw{opacity:.14}
+.sb-pages{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px}.sb-pages span{width:10px;height:10px;border-radius:50%;background:#e6def0}.sb-pages span.on{background:var(--pri);width:22px;border-radius:6px}.sb-pages span.past{background:#c9b5e6}.sb-pages small{margin-inline-start:8px;color:var(--mute)}
+.sb-sum{text-align:center;font-size:28px;margin:10px 0 0}
 .tpage{line-height:2.3}.tline{font-family:'Noto Naskh Arabic',serif;font-size:clamp(26px,5.5vw,36px);margin:0 0 10px;padding:4px 10px;border-radius:14px;border:2px solid transparent}
 .tline.cur{border-color:var(--pri);background:#faf7ff}.tw{opacity:.22;transition:opacity .4s,background .3s;border-radius:8px}.tw.on{opacity:1}.tw.bad{opacity:1}.tw.hl{opacity:1;background:var(--sunbg)}
 .tw .bad{color:var(--bad);background:var(--badbg);border-radius:6px}
@@ -1157,11 +1171,31 @@ function textView(id){const X=TEXTS.find(x=>x.id===id);if(!X)return textList();s
 function textSave(done){const was=st.text[TX.X.id]&&st.text[TX.X.id].done;st.text[TX.X.id]={line:TX.line,read:TX.read,ls:TX.ls,done:!!done||(!!was&&TX.line>=TX.X.lines.length)};save();if(done)textDoneCheck()}
 function textRender(bad){const X=TX.X;
  app.innerHTML=`<div class="top"><button class="back" data-go="${(()=>{const S=ST.find(x=>x.kind==='text'&&x.texts.includes(X.id));return S?'#st-'+S.id:'#text'})()}">→ رجوع</button><span class="tag">${X.t} · ${X.pg}</span></div>
- <div class="card tpage">${X.lines.map((ln,li)=>`<p class="tline${li===TX.line?' cur':''}" data-tl="${li}">${ln.split(' ').map((w,wi)=>{const k=li+'-'+wi;const b=li===TX.line&&bad&&bad.find(x=>x.w===wi);
-   return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}<span class="lstar${TX.ls[li]?'':' no'}">${'★'.repeat(TX.ls[li]||0)}${'☆'.repeat(3-(TX.ls[li]||0))}</span></p>`).join('')}</div>
+ ${storyHTML(X,bad)}
  <div class="tbar">${TX.line<X.lines.length?`<button class="ico" id="tListen" aria-label="استمع إلى السطر">${playIco}</button>${dict?`<button class="mic" id="tMic" aria-label="اقرأ السطر">${$('#dMic').innerHTML}</button>`:`<button class="pill" data-tself="1">قرأت السطر</button>`}<button class="pill ghost sm" id="tSkip">السطر التالي</button>`:`<b style="color:var(--ok)">أحسنت! أتممت النص.</b><button class="pill ghost sm" id="tAgain">من البداية</button>${(()=>{const S=ST.find(x=>x.kind==='text'&&x.texts.includes(X.id));return S?`<button class="pill sm" data-go="#st-${S.id}">رجوع إلى المحطة</button>`:''})()}<button class="pill sm" data-go="#map">الخريطة</button>`}
  <p class="note" id="liveHeard"></p></div>`;
- const c=$('.tline.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
+ const c=$('.tl.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
+/* Amr 12-17: connected texts as an illustrated story book. Pages of up to 4 sentences, a picture per sentence
+   (temporary emoji scenes until Amr's pictures), and a gold/silver/bronze star above each sentence */
+const SPG=4;
+const SNAME=[['سامي','👦'],['يوسف','🧒'],['عائشة','👧'],['خديجة','👧'],['عمر','👦'],['كرم','👦'],['شادي','🧒']];
+const SPIC=[['كتاب','📖'],['كتب','📚'],['قرا','📖'],['دروس','📝'],['ذاكر','📝'],['صلا','🕌'],['صيام','🌙'],['صام','🌙'],['مرض','🤒'],['برئ','💪'],['حمد','🤲'],['خالق','🤲'],['طاعة','🤲'],['دين','🕌'],['جمل','🐪'],['حصان','🐴'],['شرب','🥛'],['لبن','🥛'],['حليب','🥛'],['ظما','💧'],['اكل','🍽️'],['طعام','🍽️'],['نام','😴'],['فرش','🛏️'],['سرر','🛏️'],['زرع','🌾'],['حصد','🌾'],['غرس','🌱'],['نبت','🌱'],['شجر','🌳'],['قلم','✏️'],['كتب','✍️'],['مطر','🌧️'],['سمك','🐟'],['جار','🏘️'],['جيران','🏘️'],['صديق','🤝'],['يساعد','🤝'],['اقارب','👨‍👩‍👧'],['رحم','👨‍👩‍👧'],['والدت','👩'],['اباه','👨'],['ابي','👨'],['خال','🧔'],['سعاد','😊'],['فرح','😄'],['ضحك','😄'],['عطس','🤧'],['تعب','😓'],['ركض','🏃'],['قفز','🤸'],['ذهب','🚶'],['خرج','🚶'],['دخل','🚪'],['باب','🚪'],['غرف','🚪'],['جلس','🪑'],['قعد','🪑'],['لعب','⚽'],['عنب','🍇'],['سافر','🧳'],['قطار','🚆'],['سفن','⛵'],['نور','💡'],['زار','🏠'],['يزور','🏠'],['امن','🤲'],['تاب','🤲'],['هاجر','🧳'],['جاهد','🛡️'],['دعا','🤲'],['ركب','🐪']];
+const plainAr=w=>w.replace(/[ً-ْٰۥۦـٔ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي');
+function scenePic(line){const ws=line.split(' ').map(plainAr);let who='',what='';
+ for(const w of ws){if(!who){const n=SNAME.find(([k])=>w.includes(k));if(n)who=n[1]}if(!what){const m=SPIC.find(([k])=>w.includes(k));if(m)what=m[1]}}
+ return (who+what)||'📖'}
+const medal=n=>n>=3?'g':n===2?'sv':'br';
+function storyHTML(X,bad){const done=TX.line>=X.lines.length;const np=Math.ceil(X.lines.length/SPG),per=Math.ceil(X.lines.length/np),pg=Math.floor((done?X.lines.length-1:TX.line)/per);
+ const flip=TX.lastPg!=null&&TX.lastPg!==pg;TX.lastPg=pg;const from=pg*per,to=Math.min(X.lines.length,from+per);
+ const cur=done?to-1:TX.line;
+ let h=`<div class="card sbook${flip?' flip':''}"><p class="sb-title">${esc(X.t)}</p><div class="sb-row"><div class="sb-pic" aria-hidden="true"><span>${scenePic(X.lines[cur])}</span></div><p class="sb-text">`;
+ for(let li=from;li<to;li++){const ln=X.lines[li];const n=TX.ls[li]||0;
+  h+=`<span class="tl${li===TX.line?' cur':''}${li>TX.line?' later':''}" data-tl="${li}"><span class="lst ${n?medal(n):'no'}">${n?'★':'☆'}</span>${ln.split(' ').map((w,wi)=>{const k=li+'-'+wi;const b=li===TX.line&&bad&&bad.find(x=>x.w===wi);
+   return `<span class="tw${TX.read[k]?' on':''}${b?' bad':''}" data-tw="${k}">${b?wordHTML(w,[{w:0,l:b.l}]):esc(w)}</span>`}).join(' ')}</span> `}
+ h+=`</p></div><div class="sb-pages">${Array.from({length:np},(_,i)=>`<span class="${i===pg?'on':i<pg?'past':''}"></span>`).join('')}<small>صفحة ${AR(pg+1)} من ${AR(np)}</small></div>`;
+ if(done){const c={g:0,sv:0,br:0};X.lines.forEach((l,i)=>{const n=TX.ls[i]||0;if(n)c[medal(n)]++});
+  h+=`<p class="sb-sum"><span class="g">★ ${AR(c.g)}</span> <span class="sv">★ ${AR(c.sv)}</span> <span class="br">★ ${AR(c.br)}</span></p>`}
+ return h+`</div>`}
 function textNext(){stopSpeech();TX.line++;TX.tries=0;textSave(TX.line>=TX.X.lines.length);textRender()}
 function textResult(r){const ln=TX.X.lines[TX.line];const words=ln.split(' ');const badW=new Set((r.bad||[]).map(b=>b.w));
  words.forEach((w,wi)=>{if(r.ok||!badW.has(wi))TX.read[TX.line+'-'+wi]=1});
