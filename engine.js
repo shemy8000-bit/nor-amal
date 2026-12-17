@@ -24,7 +24,30 @@ async function run(ort,sess,x){const m=logMel(prep(x));
  const o=r.logprobs;const T=o.dims[1],C=o.dims[2];return{lp:o.data,T,C}}
 function lse(a,b){if(a===-Infinity)return b;if(b===-Infinity)return a;return a>b?a+Math.log1p(Math.exp(b-a)):b+Math.log1p(Math.exp(a-b))}
 /* CTC log-likelihood of a symbol string. A '?' after a symbol makes it optional (it may be skipped), used for word-final vowels when the reader pauses between words. */
+/* CTC log-likelihood of a symbol string. A '?' after a symbol makes it optional (it may be skipped), used for word-final vowels when the reader pauses between words.
+   Speed (Amr 12-17: long "thinking" on phones): only states within BEAM of the best are carried from frame to frame, and buffers are reused. */
+const BEAM=40;let BA=new Float64Array(64),BB=new Float64Array(64);
 function ctc(L,seq){const{lp,T,C}=L;const ids=[],opt=[];for(const c of seq){if(c==='?'){if(opt.length)opt[opt.length-1]=true;continue}const i=PH.indexOf(c)+1;if(i<=0)return -Infinity;ids.push(i);opt.push(false)}
+ const n=ids.length;if(!n)return -Infinity;const ext=[0];ids.forEach(i=>ext.push(i,0));const S=ext.length;
+ if(BA.length<S+1){BA=new Float64Array(S*2);BB=new Float64Array(S*2)}
+ let a=BA,b=BB;a.fill(-Infinity,0,S);b.fill(-Infinity,0,S);
+ a[0]=lp[ext[0]];a[1]=lp[ext[1]];if(opt[0]&&n>1){a[2]=lp[0];a[3]=lp[ext[3]]}
+ let lo=0,hi=Math.min(S-1,3);
+ for(let t=1;t<T;t++){const o=t*C;const hiN=Math.min(S-1,hi+4);let m=-Infinity;
+  for(let s=lo;s<=hiN;s++){let v=a[s];if(s>0)v=lse(v,a[s-1]);
+   if(s%2===1){const j=(s-1)/2;if(s>1&&ext[s]!==ext[s-2])v=lse(v,a[s-2]);if(j>=1&&opt[j-1]){v=lse(v,a[s-3]);if(j>=2&&ids[j-2]!==ids[j])v=lse(v,a[s-4])}}
+   else{const j=s/2;if(j>=1&&opt[j-1]&&s>=2){v=lse(v,a[s-2]);if(s>=3)v=lse(v,a[s-3])}}
+   v+=lp[o+ext[s]];b[s]=v;if(v>m)m=v}
+  for(let s=lo;s<=hi;s++)a[s]=-Infinity;
+  if(m===-Infinity)return ctcExact(L,seq);
+  const cut=m-BEAM;let nl=lo,nh=hiN;while(b[nl]<cut)b[nl++]=-Infinity;while(b[nh]<cut)b[nh--]=-Infinity;
+  const tmp=a;a=b;b=tmp;lo=nl;hi=nh}
+ let r=lse(a[S-1],a[S-2]);if(opt[n-1]&&S>=4){r=lse(r,a[S-3]);r=lse(r,a[S-4])}
+ /* the end fell outside the beam: the reading is far from this string; give a score below anything kept (cheap, no exact rerun) */
+ if(r===-Infinity){let m=-Infinity;for(let s=lo;s<=hi;s++)if(a[s]>m)m=a[s];r=m-BEAM-5*(S-1-hi)}
+ return r}
+/* exact version, used only when the beam lost the end (a very different reading) */
+function ctcExact(L,seq){const{lp,T,C}=L;const ids=[],opt=[];for(const c of seq){if(c==='?'){if(opt.length)opt[opt.length-1]=true;continue}const i=PH.indexOf(c)+1;if(i<=0)return -Infinity;ids.push(i);opt.push(false)}
  const n=ids.length;if(!n)return -Infinity;const ext=[0];ids.forEach(i=>ext.push(i,0));const S=ext.length;
  let a=new Float64Array(S).fill(-Infinity);a[0]=lp[ext[0]];a[1]=lp[ext[1]];if(opt[0]&&n>1){a[2]=lp[0];a[3]=lp[ext[3]]}
  for(let t=1;t<T;t++){const b=new Float64Array(S).fill(-Infinity),o=t*C;
