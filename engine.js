@@ -73,6 +73,9 @@ const SIM={'ب':'تنث','ت':'طثب','ث':'تسف','ج':'حخش','ح':'هخج'
 /* letters we forgive because the model (or laptop mics) confuse them: target -> accepted */
 const FORGIVE={'ث':'فست','ذ':'زد'};
 const LETTER_MARGIN=2,LETTER_OK=2,MISMATCH=6;
+/* calibrated on Amr's recordings (12-18): the model often hears a correct ع as ء, ح as ه, غ as خ, ن as م. Other letters get a wider margin;
+   the pairs Amr wants strict (س/ش، ق/ك، ص ض ط ظ against س د ت ذ) keep the strict margin */
+const LETTER_OK_WIDE=6;const STRICT={'ر':'ل','ل':'ر','س':'شص','ش':'س','ق':'ك','ك':'ق','ص':'س','ض':'د','ط':'ت','ظ':'ذز'};
 /* inside a row of words read together, a madd is often a little shorter: only flag it when the model is clearly sure (Amr 12-17: سَمِعَ سَامِعُ سَمَاعُ was never accepted) */
 const MADD_MARGIN_S=4;
 const MARK=/[ً-ْٰ]/;
@@ -137,7 +140,8 @@ function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length
     const nu=U.filter(u=>u.w===w).length;if((bs-ps)/Math.max(1,nu)>MISMATCH)diffW.add(w)}}}
  if(diffW.size&&diffW.size<(U[n-1].w+1)){const badD=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u})).filter(b=>diffW.has(b.w));return{ok:false,bad:badD,heard:joinU(heard),target,margin:hs-ts,gap,different:true,diffWords:[...diffW],greedy:greedy(L)}}
  if(gap>MISMATCH){const all=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u}));return{ok:false,bad:all,heard:'',target,margin:hs-ts,gap,different:true,greedy:greedy(L)}}
- const ok=!maddBad.size&&(!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-LETTER_OK));
+ const strictL=bad.some(b=>b.letter&&(STRICT[b.want.l]||'').includes(b.heard.l));
+ const ok=!maddBad.size&&(!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-(strictL?LETTER_OK:LETTER_OK_WIDE)));
  return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,gap,greedy:greedy(L)}}
 const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;
