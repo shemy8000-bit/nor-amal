@@ -75,7 +75,8 @@ const FORGIVE={'ث':'فست','ذ':'زد'};
 const LETTER_MARGIN=2,LETTER_OK=2,MISMATCH=6;
 /* calibrated on Amr's recordings (12-18): the model often hears a correct ع as ء, ح as ه, غ as خ, ن as م. Other letters get a wider margin;
    the pairs Amr wants strict (س/ش، ق/ك، ص ض ط ظ against س د ت ذ) keep the strict margin */
-const LETTER_OK_WIDE=4;const STRICT={'ر':'ل','ل':'ر','س':'شص','ش':'س','ق':'ك','ك':'ق','ص':'س','ض':'د','ط':'ت','ظ':'ذز'};
+const LETTER_OK_WIDE=4;
+const SYL_EXTRA={'ل':'م','م':'ل','خ':'ق','ح':'ه','ه':'ح','ء':'ه'};const SYL_T={'خق':7,'حه':0,'هح':1};const STRICT={'ر':'ل','ل':'ر','س':'شص','ش':'س','ق':'ك','ك':'ق','ص':'س','ض':'د','ط':'ت','ظ':'ذز'};
 /* inside a row of words read together, a madd is often a little shorter: only flag it when the model is clearly sure (Amr 12-17: سَمِعَ سَامِعُ سَمَاعُ was never accepted) */
 const MADD_MARGIN_S=4;
 const MARK=/[ً-ْٰ]/;
@@ -123,7 +124,9 @@ function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length
  if(free.length<=6){let bs=-Infinity,bc=null;const N=Math.pow(3,free.length);for(let k=0;k<N;k++){let q=k;const t=U.map(x=>({...x}));free.forEach(i=>{t[i].v=V[q%3];q=Math.floor(q/3)});const v=S(joinU(t));if(v>bs){bs=v;bc=t}}best=bc}
  else{for(let pass=0;pass<2;pass++)for(const i of free){let bv=-Infinity,bvv=best[i].v;for(const v of V){best[i].v=v;const s=S(joinU(best));if(s>bv){bv=s;bvv=v}}best[i].v=bvv}}
  const heard=best.map(x=>({...x}));
- for(const i of free){let cur=S(joinU(heard));for(const r of (SIM[U[i].l]||'')){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));if(v>cur+LETTER_MARGIN){cur=v;heard[i].l=r}}}
+ /* a single syllable (letters lessons, أَ بَ …) has no word around it to help, so the letters Amr found accepted wrongly (12-18: م for ل، ق for خ، ه for ح) are also tried; each pair has its own margin, measured on his recordings (the model leans to ق on a correct خ) */
+ const one=U.length===1;
+ for(const i of free){let cur=S(joinU(heard));const alts=(SIM[U[i].l]||'')+(one?(SYL_EXTRA[U[i].l]||''):'');for(const r of alts){const t=heard.map(x=>({...x}));t[i].l=r;const v=S(joinU(t));const mg=one?(SYL_T[U[i].l+r]??LETTER_MARGIN):LETTER_MARGIN;if(v>cur+mg){cur=v;heard[i].l=r}}}
  /* madd: was the long vowel actually lengthened? */ const maddBad=new Set();U.forEach((u,i)=>{if(!u.madd)return;const t=heard.map(x=>({...x}));t[i].l='';const v=S(joinU(t)),cur=S(joinU(heard));if(v>cur+(lastW>0?MADD_MARGIN_S:LETTER_MARGIN))maddBad.add(i)});
  const hs=S(joinU(heard)),ts=S(target);
  /* is this the same word at all? compare with the best the model can explain freely */
@@ -141,7 +144,8 @@ function judge(L,text,opts){opts=opts||{};const U=unitsOf(text);const n=U.length
  if(diffW.size&&diffW.size<(U[n-1].w+1)){const badD=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u})).filter(b=>diffW.has(b.w));return{ok:false,bad:badD,heard:joinU(heard),target,margin:hs-ts,gap,different:true,diffWords:[...diffW],greedy:greedy(L)}}
  if(gap>MISMATCH){const all=U.map((u,i)=>({i,w:u.w,c:u.c,letter:true,vowel:false,want:u,heard:u}));return{ok:false,bad:all,heard:'',target,margin:hs-ts,gap,different:true,greedy:greedy(L)}}
  const strictL=bad.some(b=>b.letter&&(STRICT[b.want.l]||'').includes(b.heard.l));
- const ok=!maddBad.size&&(!bad.length||ts>=hs-2||(!vowelBad&&ts>=hs-(strictL?LETTER_OK:LETTER_OK_WIDE)));
+ const letterBad=bad.some(b=>b.letter);
+ const ok=!maddBad.size&&(!bad.length||(one?!letterBad&&ts>=hs-2:(ts>=hs-2||(!vowelBad&&ts>=hs-(strictL?LETTER_OK:LETTER_OK_WIDE)))));
  return{ok,bad:ok?[]:bad,heard:joinU(heard),target,margin:hs-ts,gap,greedy:greedy(L)}}
 const api={logMel,run,ctc,greedy,judge,units,unitsOf,clusters,PH};
 if(typeof module!=='undefined')module.exports=api;else root.Noor=api;
